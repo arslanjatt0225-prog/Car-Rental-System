@@ -327,16 +327,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item)}
-                  className={`relative h-full px-2.5 flex items-center text-[14px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400] ${
+                  className={`group relative h-full px-2.5 flex items-center text-[14px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400] ${
                     isActive
                       ? 'text-[#E0A800] bg-[#F3F6FA]/70'
                       : 'text-[#07152E] hover:text-[#E0A800]'
                   }`}
                 >
                   {item.label}
-                  {isActive && (
-                    <span className="absolute left-0 right-0 bottom-0 h-[3px] bg-[#FFC400]" />
-                  )}
+                  <span
+                    className={`absolute left-0 right-0 bottom-0 h-[3px] bg-[#FFC400] origin-center transition-transform duration-200 ${
+                      isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                    }`}
+                  />
                 </button>
               );
             })}
@@ -357,16 +359,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item)}
-                  className={`relative h-full px-2 flex items-center text-[13px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  className={`group relative h-full px-2 flex items-center text-[13px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-200 ${
                     isActive
                       ? 'text-[#E0A800] bg-[#F3F6FA]/70'
                       : 'text-[#07152E] hover:text-[#E0A800]'
                   }`}
                 >
                   {item.label}
-                  {isActive && (
-                    <span className="absolute left-0 right-0 bottom-0 h-[3px] bg-[#FFC400]" />
-                  )}
+                  <span
+                    className={`absolute left-0 right-0 bottom-0 h-[3px] bg-[#FFC400] origin-center transition-transform duration-200 ${
+                      isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                    }`}
+                  />
                 </button>
               );
             })}
@@ -378,7 +382,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={onOpenSearch}
               aria-label="Search cars"
-              className="w-10 h-10 rounded-full flex items-center justify-center text-[#07152E] hover:bg-[#F3F6FA] hover:text-[#061A3A] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-[#07152E] hover:bg-[#F3F6FA] hover:text-[#E0A800] transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
             >
               <Search className="w-5 h-5" strokeWidth={2.2} />
             </button>
@@ -386,10 +390,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenBooking}
-              className="hidden sm:inline-flex items-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-5 py-2.5 rounded-full shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#061A3A]"
+              className="group hidden sm:inline-flex items-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-5 py-2.5 rounded-full shadow-[0_4px_12px_rgba(255,196,0,0.28)] hover:shadow-[0_8px_18px_rgba(255,196,0,0.42)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#061A3A]"
             >
               <span>Book Now</span>
-              <ArrowRight className="w-4 h-4" strokeWidth={2.4} />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2.4} />
             </button>
 
             {/* Mobile Hamburger Button */}

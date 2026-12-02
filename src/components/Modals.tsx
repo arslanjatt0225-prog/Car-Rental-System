@@ -13,6 +13,7 @@ import {
   Lock,
 } from 'lucide-react';
 import {
+  CAR_IMAGES,
   formatCurrency,
   formatLocationLabel,
   HERO_IMAGE,
@@ -822,6 +823,11 @@ export const VideoModal: React.FC<VideoModalProps> = ({
       desc: 'Well-maintained 4x4 SUVs and experienced chauffeurs for Hunza, Swat, and Skardu routes.',
       image: PROMO_IMAGE,
     },
+    {
+      title: 'Uniformed Chauffeur & VIP Protocol',
+      desc: 'Verified, professional drivers for corporate delegations, weddings, and executive travel.',
+      image: CAR_IMAGES.chauffeur,
+    },
   ];
 
   const current = chapters[activeSlide];
@@ -856,11 +862,13 @@ export const VideoModal: React.FC<VideoModalProps> = ({
             src={current.image}
             alt={current.title}
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover opacity-90"
+            className={`w-full h-full object-cover ${
+              activeSlide === 2 ? 'object-[center_20%]' : 'object-center'
+            } opacity-90`}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#061A3A] via-[#061A3A]/30 to-transparent flex flex-col justify-end p-6">
             <p className="text-[11px] font-bold uppercase tracking-widest text-[#FFC400] mb-1">
-              Chapter 0{activeSlide + 1} / 02
+              Chapter 0{activeSlide + 1} / 03
             </p>
             <h3 className="font-display text-xl sm:text-2xl font-extrabold mb-1">
               {current.title}
@@ -870,7 +878,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
         </div>
 
         <div className="p-4 bg-[#0B2347] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {chapters.map((ch, idx) => (
               <button
                 key={ch.title}
@@ -882,7 +890,12 @@ export const VideoModal: React.FC<VideoModalProps> = ({
                     : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
               >
-                0{idx + 1}. {idx === 0 ? 'City & Airport' : 'Northern Routes'}
+                0{idx + 1}.{' '}
+                {idx === 0
+                  ? 'City & Airport'
+                  : idx === 1
+                  ? 'Northern Routes'
+                  : 'With Chauffeur'}
               </button>
             ))}
           </div>

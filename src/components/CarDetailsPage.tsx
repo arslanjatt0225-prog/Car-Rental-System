@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Calendar,
+  CarFront,
   CheckCircle2,
   CircleArrowDown,
   Fuel,
@@ -57,6 +58,7 @@ export const CarDetailsPage: React.FC<CarDetailsPageProps> = ({
 }) => {
   const { user, userProfile } = useAuth();
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [failedImageIndices, setFailedImageIndices] = useState<number[]>([]);
   const [bookedDates, setBookedDates] = useState<string[]>([]);
   const [reviews, setReviews] = useState<ReviewDocument[]>([]);
 
@@ -95,6 +97,7 @@ export const CarDetailsPage: React.FC<CarDetailsPageProps> = ({
 
   useEffect(() => {
     setActiveImageIdx(0);
+    setFailedImageIndices([]);
     setConfirmedBooking(null);
     setBookingError(null);
     setDriverRequired(car.category === 'With Driver');
@@ -243,14 +246,28 @@ export const CarDetailsPage: React.FC<CarDetailsPageProps> = ({
         {/* Left Column: Gallery, Specs, Pricing Table & Reviews */}
         <div className="lg:col-span-7 space-y-6">
           {/* Gallery Card */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200/85 overflow-hidden shadow-[0_6px_22px_rgba(6,26,58,0.06)] animate-crpk-fade-up">
             <div className="relative aspect-[16/10] bg-[#F3F6FA]">
-              <img
-                src={car.images[activeImageIdx] || car.images[0]}
-                alt={car.name}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-              />
+              {!car.images?.[activeImageIdx] || failedImageIndices.includes(activeImageIdx) ? (
+                <div className="w-full h-full flex flex-col items-center justify-center bg-[#F3F6FA] text-[#061A3A]/50">
+                  <CarFront className="w-16 h-16 mb-2 text-[#061A3A]/30" />
+                  <span className="text-sm font-semibold">{car.name}</span>
+                </div>
+              ) : (
+                <img
+                  src={car.images[activeImageIdx] || car.images[0]}
+                  alt={car.name}
+                  referrerPolicy="no-referrer"
+                  onError={() =>
+                    setFailedImageIndices((prev) =>
+                      prev.includes(activeImageIdx) ? prev : [...prev, activeImageIdx]
+                    )
+                  }
+                  className={`w-full h-full object-cover ${
+                    car.category === 'With Driver' ? 'object-[center_18%]' : 'object-center'
+                  }`}
+                />
+              )}
               {!car.available && (
                 <span className="absolute top-4 left-4 bg-red-600 text-white text-xs font-bold px-3 py-1 rounded">
                   Currently Unavailable
@@ -264,11 +281,29 @@ export const CarDetailsPage: React.FC<CarDetailsPageProps> = ({
                     key={img + i}
                     type="button"
                     onClick={() => setActiveImageIdx(i)}
-                    className={`w-20 h-14 rounded-lg overflow-hidden border-2 cursor-pointer shrink-0 ${
-                      i === activeImageIdx ? 'border-[#FFC400]' : 'border-transparent opacity-70'
+                    className={`w-20 h-14 rounded-lg overflow-hidden border-2 transition-all duration-150 cursor-pointer shrink-0 ${
+                      i === activeImageIdx
+                        ? 'border-[#FFC400] shadow-xs scale-[1.02]'
+                        : 'border-transparent opacity-70 hover:opacity-100'
                     }`}
                   >
-                    <img src={img} alt="" className="w-full h-full object-cover" />
+                    {failedImageIndices.includes(i) ? (
+                      <div className="w-full h-full flex items-center justify-center bg-[#F3F6FA]">
+                        <CarFront className="w-5 h-5 text-[#061A3A]/40" />
+                      </div>
+                    ) : (
+                      <img
+                        src={img}
+                        alt={`${car.name} view ${i + 1}`}
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setFailedImageIndices((prev) => (prev.includes(i) ? prev : [...prev, i]))
+                        }
+                        className={`w-full h-full object-cover ${
+                          car.category === 'With Driver' ? 'object-[center_18%]' : 'object-center'
+                        }`}
+                      />
+                    )}
                   </button>
                 ))}
               </div>
@@ -349,7 +384,7 @@ export const CarDetailsPage: React.FC<CarDetailsPageProps> = ({
 
           {/* Upcoming Booked Dates Indicator */}
           {bookedDates.length > 0 && (
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+            <div className="bg-white rounded-2xl border border-slate-200/85 p-5 shadow-[0_6px_22px_rgba(6,26,58,0.06)]">
               <h2 className="font-display text-base font-extrabold text-[#061A3A] mb-2">
                 Currently Reserved Dates
               </h2>
@@ -370,7 +405,7 @@ export const CarDetailsPage: React.FC<CarDetailsPageProps> = ({
           )}
 
           {/* Customer Reviews */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200/85 p-6 shadow-[0_6px_22px_rgba(6,26,58,0.06)]">
             <h2 className="font-display text-lg font-extrabold text-[#061A3A] mb-4">
               Verified Customer Reviews ({reviews.length})
             </h2>
@@ -464,8 +499,8 @@ export const CarDetailsPage: React.FC<CarDetailsPageProps> = ({
         </div>
 
         {/* Right Column: Live Booking Calculator & Atomic Submission */}
-        <div className="lg:col-span-5 lg:sticky lg:top-28">
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-lg overflow-hidden">
+        <div className="lg:col-span-5 lg:sticky lg:top-28 animate-crpk-fade-up-delay">
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_14px_34px_rgba(6,26,58,0.1)] overflow-hidden">
             <div className="bg-[#061A3A] px-6 py-4 text-white">
               <h2 className="font-display text-lg font-extrabold">
                 Reserve {car.name}
@@ -732,7 +767,7 @@ export const CarDetailsPage: React.FC<CarDetailsPageProps> = ({
                 <button
                   type="submit"
                   disabled={submitting || !car.available || conflictingDates.length > 0}
-                  className="w-full inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] disabled:bg-slate-200 disabled:text-slate-500 text-[#07152E] font-bold text-sm py-3 rounded-full shadow-sm transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  className="group/btn w-full inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] disabled:bg-slate-200 disabled:text-slate-500 text-[#07152E] font-bold text-sm py-3 rounded-full shadow-[0_6px_18px_rgba(255,196,0,0.3)] hover:shadow-[0_10px_24px_rgba(255,196,0,0.42)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
                 >
                   <span>
                     {submitting
@@ -741,7 +776,9 @@ export const CarDetailsPage: React.FC<CarDetailsPageProps> = ({
                       ? 'Confirm Booking'
                       : 'Sign In to Confirm Booking'}
                   </span>
-                  {!submitting && <ArrowRight className="w-4 h-4" />}
+                  {!submitting && (
+                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                  )}
                 </button>
 
                 <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#0B2347]/65">

@@ -178,7 +178,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Profile Card */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/85 p-6 shadow-[0_6px_22px_rgba(6,26,58,0.06)]">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-lg font-extrabold text-[#061A3A]">
               Customer Profile
@@ -289,7 +289,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 return (
                   <div
                     key={b.id}
-                    className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-white rounded-2xl border border-slate-200/85 hover:border-[#FFC400]/65 p-5 shadow-[0_6px_20px_rgba(6,26,58,0.05)] hover:shadow-[0_12px_26px_rgba(6,26,58,0.09)] transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">

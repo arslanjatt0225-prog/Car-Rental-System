@@ -64,6 +64,32 @@ type AdminTab =
 
 const ALL_CITIES = ['Lahore', 'Islamabad', 'Karachi', 'Rawalpindi', 'Faisalabad', 'Multan'];
 
+const AdminFleetCarImage: React.FC<{ car: CarDocument }> = ({ car }) => {
+  const [imgError, setImgError] = useState(false);
+  const src = car.images?.[0];
+
+  if (!src || imgError) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center bg-[#F3F6FA] text-[#061A3A]/45">
+        <CarFront className="w-10 h-10 mb-1" />
+        <span className="text-[11px] font-semibold">{car.name}</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={car.name}
+      referrerPolicy="no-referrer"
+      onError={() => setImgError(true)}
+      className={`w-full h-full object-cover ${
+        car.category === 'With Driver' ? 'object-[center_18%]' : 'object-center'
+      } group-hover:scale-[1.04] transition-transform duration-300 ease-out`}
+    />
+  );
+};
+
 export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   cars,
   locations,
@@ -465,7 +491,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               ].map((card) => (
                 <div
                   key={card.label}
-                  className={`rounded-2xl p-5 border shadow-xs ${
+                  className={`rounded-2xl p-5 border shadow-[0_6px_20px_rgba(6,26,58,0.05)] transition-transform duration-200 hover:-translate-y-0.5 ${
                     card.highlight
                       ? 'bg-[#061A3A] text-white border-[#061A3A]'
                       : 'bg-white text-[#061A3A] border-slate-200/80'
@@ -490,7 +516,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </div>
 
             {/* Recent Bookings */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_6px_20px_rgba(6,26,58,0.05)]">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-display text-lg font-extrabold text-[#061A3A]">
                   Recent Reservations
@@ -577,14 +603,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 {cars.map((car) => (
                   <div
                     key={car.id}
-                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs flex flex-col"
+                    className="group bg-white rounded-2xl border border-slate-200/85 hover:border-[#FFC400]/75 overflow-hidden shadow-[0_6px_20px_rgba(6,26,58,0.05)] hover:shadow-[0_14px_28px_rgba(6,26,58,0.1)] hover:-translate-y-0.5 transition-all duration-200 flex flex-col"
                   >
-                    <div className="relative aspect-[16/10] bg-[#F3F6FA]">
-                      <img
-                        src={car.images?.[0]}
-                        alt={car.name}
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="relative aspect-[16/10] bg-[#F3F6FA] overflow-hidden">
+                      <AdminFleetCarImage car={car} />
                       <span
                         className={`absolute top-3 left-3 text-[11px] font-bold px-2.5 py-1 rounded ${
                           car.available
@@ -891,7 +913,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               {locations.map((loc) => (
                 <div
                   key={loc.id}
-                  className="bg-white rounded-2xl border border-slate-200 p-4 flex items-start justify-between gap-3"
+                  className="bg-white rounded-2xl border border-slate-200/85 p-4 shadow-[0_6px_20px_rgba(6,26,58,0.05)] hover:shadow-md transition-shadow flex items-start justify-between gap-3"
                 >
                   <div>
                     <div className="flex items-center gap-2 mb-1">

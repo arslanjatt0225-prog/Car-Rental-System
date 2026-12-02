@@ -52,7 +52,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
       {/* Left-Side Content */}
       <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-start pt-8 sm:pt-9 pb-24 lg:pb-20">
-        <div className="max-w-lg">
+        <div className="max-w-lg animate-crpk-fade-up">
           <p className="text-[11px] sm:text-xs font-bold tracking-[0.22em] text-white/95 uppercase mb-2">
             {language === 'Urdu' ? 'پاکستان میں رینٹ اے کار سروس' : 'RENT A CAR IN PAKISTAN'}
           </p>
@@ -72,16 +72,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             <button
               type="button"
               onClick={onBookNowClick}
-              className="inline-flex items-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-6 py-2.5 rounded-full shadow-md transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="group inline-flex items-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-6 py-2.5 rounded-full shadow-[0_6px_18px_rgba(255,196,0,0.28)] hover:shadow-[0_10px_24px_rgba(255,196,0,0.42)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <span>Book a Car Now</span>
-              <ArrowRight className="w-4 h-4" strokeWidth={2.4} />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2.4} />
             </button>
 
             <button
               type="button"
               onClick={onWatchVideoClick}
-              className="inline-flex items-center gap-2 bg-[#061A3A]/45 hover:bg-[#061A3A]/75 backdrop-blur-[2px] text-white border border-white/85 font-semibold text-sm px-5 py-2.5 rounded-full transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
+              className="inline-flex items-center gap-2 bg-[#061A3A]/50 hover:bg-[#061A3A]/80 backdrop-blur-[3px] text-white border border-white/85 hover:border-[#FFC400] font-semibold text-sm px-5 py-2.5 rounded-full hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
             >
               <span className="w-5 h-5 rounded-full bg-white text-[#061A3A] flex items-center justify-center">
                 <Play className="w-2.5 h-2.5 fill-[#061A3A] ml-0.5" />

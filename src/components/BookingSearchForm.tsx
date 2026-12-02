@@ -117,11 +117,11 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
       </div>
 
       {/* Main Horizontal Form Box */}
-      <div className="bg-white rounded-xl rounded-tl-none shadow-[0_14px_38px_rgba(6,26,58,0.12)] border border-slate-200/80 p-3 sm:p-4">
+      <div className="bg-white rounded-xl rounded-tl-none shadow-[0_16px_42px_rgba(6,26,58,0.12)] border border-slate-200/80 p-3.5 sm:p-4 animate-crpk-fade-up-delay">
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.25fr_auto_1.25fr_0.95fr_0.95fr_0.9fr_auto] gap-2.5 items-center">
             {/* Pickup Location */}
-            <div className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-slate-300 focus-within:border-[#FFC400] rounded-lg px-3 py-2 transition-colors">
+            <div className="flex items-center gap-2.5 bg-[#F8FAFC] hover:bg-white border border-slate-200/90 hover:border-slate-300 focus-within:bg-white focus-within:border-[#FFC400] focus-within:ring-2 focus-within:ring-[#FFC400]/20 rounded-lg px-3 py-2 transition-all duration-150">
               <MapPin className="w-4 h-4 text-[#E0A800] shrink-0" />
               <div className="flex-1 min-w-0">
                 <label
@@ -138,7 +138,7 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
                     setErrorMsg(null);
                     onChangeCriteria({ ...criteria, pickupLocation: e.target.value });
                   }}
-                  className="w-full bg-transparent text-[#0B2347]/75 text-xs font-medium pt-0.5 focus:outline-none cursor-pointer truncate"
+                  className="w-full bg-transparent text-[#0B2347]/80 text-xs font-medium pt-0.5 focus:outline-none cursor-pointer truncate"
                 >
                   <option value="">Select City or Location</option>
                   {activeLocations.map((loc) => {
@@ -160,7 +160,7 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
                 onClick={handleSwapLocations}
                 title="Swap pickup and drop-off locations"
                 aria-label="Swap pickup and drop-off locations"
-                className="w-8 h-8 rounded-full bg-white hover:bg-[#FFC400] text-[#061A3A] border border-slate-200 shadow-xs flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#061A3A]"
+                className="w-8 h-8 rounded-full bg-white hover:bg-[#FFC400] text-[#061A3A] border border-slate-200 shadow-xs hover:shadow-sm flex items-center justify-center transition-all duration-200 hover:rotate-180 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#061A3A]"
               >
                 <ArrowLeftRight className="w-3.5 h-3.5" />
               </button>
@@ -171,7 +171,7 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
               <button
                 type="button"
                 onClick={handleSwapLocations}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2347] hover:text-[#E0A800] py-1 px-2 rounded cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2347] hover:text-[#E0A800] py-1 px-2 rounded cursor-pointer transition-colors"
               >
                 <ArrowLeftRight className="w-3.5 h-3.5" />
                 <span>Swap Locations</span>
@@ -179,7 +179,7 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
             </div>
 
             {/* Drop-off Location */}
-            <div className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-slate-300 focus-within:border-[#FFC400] rounded-lg px-3 py-2 transition-colors">
+            <div className="flex items-center gap-2.5 bg-[#F8FAFC] hover:bg-white border border-slate-200/90 hover:border-slate-300 focus-within:bg-white focus-within:border-[#FFC400] focus-within:ring-2 focus-within:ring-[#FFC400]/20 rounded-lg px-3 py-2 transition-all duration-150">
               <MapPin className="w-4 h-4 text-[#E0A800] shrink-0" />
               <div className="flex-1 min-w-0">
                 <label
@@ -195,7 +195,7 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
                     setErrorMsg(null);
                     onChangeCriteria({ ...criteria, dropoffLocation: e.target.value });
                   }}
-                  className="w-full bg-transparent text-[#0B2347]/75 text-xs font-medium pt-0.5 focus:outline-none cursor-pointer truncate"
+                  className="w-full bg-transparent text-[#0B2347]/80 text-xs font-medium pt-0.5 focus:outline-none cursor-pointer truncate"
                 >
                   <option value="">Same as Pickup</option>
                   {activeLocations.map((loc) => {
@@ -211,7 +211,7 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
             </div>
 
             {/* Pickup Date */}
-            <div className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-slate-300 focus-within:border-[#FFC400] rounded-lg px-3 py-2 transition-colors">
+            <div className="flex items-center gap-2.5 bg-[#F8FAFC] hover:bg-white border border-slate-200/90 hover:border-slate-300 focus-within:bg-white focus-within:border-[#FFC400] focus-within:ring-2 focus-within:ring-[#FFC400]/20 rounded-lg px-3 py-2 transition-all duration-150">
               <Calendar className="w-4 h-4 text-[#E0A800] shrink-0" />
               <div className="flex-1 min-w-0">
                 <label
@@ -228,13 +228,13 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
                     setErrorMsg(null);
                     onChangeCriteria({ ...criteria, pickupDate: e.target.value });
                   }}
-                  className="w-full bg-transparent text-[#0B2347]/80 text-xs font-medium pt-0.5 focus:outline-none tabular-nums cursor-pointer"
+                  className="w-full bg-transparent text-[#0B2347]/85 text-xs font-medium pt-0.5 focus:outline-none tabular-nums cursor-pointer"
                 />
               </div>
             </div>
 
             {/* Drop-off Date */}
-            <div className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-slate-300 focus-within:border-[#FFC400] rounded-lg px-3 py-2 transition-colors">
+            <div className="flex items-center gap-2.5 bg-[#F8FAFC] hover:bg-white border border-slate-200/90 hover:border-slate-300 focus-within:bg-white focus-within:border-[#FFC400] focus-within:ring-2 focus-within:ring-[#FFC400]/20 rounded-lg px-3 py-2 transition-all duration-150">
               <Calendar className="w-4 h-4 text-[#E0A800] shrink-0" />
               <div className="flex-1 min-w-0">
                 <label
@@ -252,13 +252,13 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
                     setErrorMsg(null);
                     onChangeCriteria({ ...criteria, dropoffDate: e.target.value });
                   }}
-                  className="w-full bg-transparent text-[#0B2347]/80 text-xs font-medium pt-0.5 focus:outline-none tabular-nums cursor-pointer"
+                  className="w-full bg-transparent text-[#0B2347]/85 text-xs font-medium pt-0.5 focus:outline-none tabular-nums cursor-pointer"
                 />
               </div>
             </div>
 
             {/* Car Type */}
-            <div className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-slate-300 focus-within:border-[#FFC400] rounded-lg px-3 py-2 transition-colors">
+            <div className="flex items-center gap-2.5 bg-[#F8FAFC] hover:bg-white border border-slate-200/90 hover:border-slate-300 focus-within:bg-white focus-within:border-[#FFC400] focus-within:ring-2 focus-within:ring-[#FFC400]/20 rounded-lg px-3 py-2 transition-all duration-150">
               <Car className="w-4 h-4 text-[#E0A800] shrink-0" />
               <div className="flex-1 min-w-0">
                 <label
@@ -277,7 +277,7 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
                       carType: e.target.value as CarCategoryId | 'All',
                     });
                   }}
-                  className="w-full bg-transparent text-[#0B2347]/80 text-xs font-medium pt-0.5 focus:outline-none cursor-pointer"
+                  className="w-full bg-transparent text-[#0B2347]/85 text-xs font-medium pt-0.5 focus:outline-none cursor-pointer"
                 >
                   <option value="All">All Cars</option>
                   <option value="Economy">Economy</option>
@@ -293,10 +293,10 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
             {/* Search Cars Pill Button */}
             <button
               type="submit"
-              className="w-full lg:w-auto inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-6 py-3 rounded-full shadow-sm transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#061A3A] md:col-span-2 lg:col-span-1"
+              className="group w-full lg:w-auto inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-6 py-3 rounded-full shadow-[0_4px_14px_rgba(255,196,0,0.3)] hover:shadow-[0_8px_20px_rgba(255,196,0,0.45)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#061A3A] md:col-span-2 lg:col-span-1"
             >
               <span>Search Cars</span>
-              <ArrowRight className="w-4 h-4" strokeWidth={2.4} />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2.4} />
             </button>
           </div>
 

@@ -24,17 +24,19 @@ export const BenefitsBar: React.FC = () => {
       aria-label="Service benefits"
       className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-4"
     >
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 bg-white py-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 bg-white rounded-2xl border border-slate-200/80 shadow-[0_6px_22px_rgba(6,26,58,0.05)] py-2.5 overflow-hidden">
         {BENEFITS.map((item, idx) => {
           const { Icon } = item;
           return (
             <div
               key={item.id}
-              className={`flex items-center justify-center gap-3 px-3 py-2.5 ${
-                idx < BENEFITS.length - 1 ? 'lg:border-r lg:border-slate-200/90' : ''
+              className={`group flex items-center justify-center gap-3 px-3 py-3 transition-colors duration-150 hover:bg-[#F3F6FA]/70 ${
+                idx < BENEFITS.length - 1 ? 'lg:border-r lg:border-slate-200/80' : ''
               }`}
             >
-              <Icon className="w-7 h-7 text-[#E5A900] shrink-0" strokeWidth={1.85} />
+              <span className="w-10 h-10 rounded-xl bg-[#FFC400]/14 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                <Icon className="w-5 h-5 text-[#D99B00]" strokeWidth={2} />
+              </span>
               <div className="flex flex-col leading-tight">
                 <span className="text-xs sm:text-[13px] font-extrabold text-[#07152E]">
                   {item.line1}

@@ -264,7 +264,7 @@ export const Footer: React.FC<FooterProps> = ({
                     e.preventDefault();
                     onOpenInfo('locations');
                   }}
-                  className="w-8 h-8 rounded-full bg-white hover:bg-[#FFC400] text-[#061A3A] flex items-center justify-center transition-colors shadow-xs"
+                  className="w-8 h-8 rounded-full bg-white hover:bg-[#FFC400] text-[#061A3A] flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 shadow-xs hover:shadow-md"
                 >
                   <Icon className="w-4 h-4" />
                 </a>

@@ -15,16 +15,16 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ onGetQuoteClick }) => 
       aria-label="Special weekly and monthly rental discounts"
       className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6"
     >
-      <div className="relative rounded-2xl overflow-hidden bg-[#061A3A] shadow-[0_12px_30px_rgba(6,26,58,0.14)] min-h-[150px] flex flex-col lg:flex-row items-stretch">
+      <div className="group relative rounded-2xl overflow-hidden bg-[#061A3A] shadow-[0_14px_36px_rgba(6,26,58,0.15)] hover:shadow-[0_18px_42px_rgba(6,26,58,0.2)] transition-shadow duration-300 min-h-[150px] flex flex-col lg:flex-row items-stretch">
         {/* Left Scenic Mountain Road Image with Seamless Navy Blend */}
-        <div className="relative lg:w-[38%] min-h-[150px] lg:min-h-[156px] shrink-0">
+        <div className="relative lg:w-[38%] min-h-[150px] lg:min-h-[156px] shrink-0 overflow-hidden">
           {!imgError ? (
             <img
               src={PROMO_IMAGE}
               alt="Scenic winding mountain road in northern Pakistan"
               referrerPolicy="no-referrer"
               onError={() => setImgError(true)}
-              className="w-full h-full object-cover object-center lg:absolute lg:inset-0"
+              className="w-full h-full object-cover object-center lg:absolute lg:inset-0 group-hover:scale-[1.04] transition-transform duration-500 ease-out"
             />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-[#0B2347] to-[#1a3a6b] flex items-center justify-center">
@@ -62,7 +62,7 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ onGetQuoteClick }) => 
           <div className="flex items-center gap-3.5">
             <svg
               viewBox="0 0 56 40"
-              className="w-12 h-9 shrink-0 -rotate-6"
+              className="w-12 h-9 shrink-0 -rotate-6 transition-transform duration-200 group-hover:rotate-0"
               aria-hidden="true"
             >
               <path
@@ -95,10 +95,10 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ onGetQuoteClick }) => 
           <button
             type="button"
             onClick={onGetQuoteClick}
-            className="w-full md:w-auto inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-6 py-2.5 rounded-full shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="group/cta w-full md:w-auto inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-6 py-2.5 rounded-full shadow-[0_4px_14px_rgba(255,196,0,0.28)] hover:shadow-[0_8px_22px_rgba(255,196,0,0.45)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <span>Get a Quote</span>
-            <ArrowRight className="w-4 h-4" strokeWidth={2.4} />
+            <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover/cta:translate-x-0.5" strokeWidth={2.4} />
           </button>
         </div>
       </div>

@@ -33,6 +33,32 @@ interface CarsCatalogPageProps {
   onBackHome: () => void;
 }
 
+const CatalogCarImage: React.FC<{ car: CarDocument }> = ({ car }) => {
+  const [imgError, setImgError] = useState(false);
+  const src = car.images?.[0];
+
+  if (!src || imgError) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center bg-[#F3F6FA] text-[#061A3A]/50">
+        <CarFront className="w-12 h-12 mb-1.5 text-[#061A3A]/35" />
+        <span className="text-xs font-semibold">{car.name}</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={car.name}
+      referrerPolicy="no-referrer"
+      onError={() => setImgError(true)}
+      className={`w-full h-full object-cover ${
+        car.category === 'With Driver' ? 'object-[center_18%]' : 'object-center'
+      } group-hover:scale-[1.06] transition-transform duration-300 ease-out`}
+    />
+  );
+};
+
 export const CarsCatalogPage: React.FC<CarsCatalogPageProps> = ({
   cars,
   locations,
@@ -103,7 +129,7 @@ export const CarsCatalogPage: React.FC<CarsCatalogPageProps> = ({
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Home</span>
           </button>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 animate-crpk-fade-up">
             <div>
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold">
                 Explore Our Pakistan Rental Fleet
@@ -121,7 +147,7 @@ export const CarsCatalogPage: React.FC<CarsCatalogPageProps> = ({
 
       {/* Filters Bar */}
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 -mt-5">
-        <div className="bg-white rounded-xl shadow-md border border-slate-200/80 p-4 space-y-4">
+        <div className="bg-white rounded-2xl shadow-[0_12px_30px_rgba(6,26,58,0.08)] border border-slate-200/80 p-4 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {/* Search */}
             <div className="relative flex items-center bg-[#F3F6FA] border border-slate-200 rounded-lg px-3 py-2">
@@ -262,23 +288,23 @@ export const CarsCatalogPage: React.FC<CarsCatalogPageProps> = ({
               return (
                 <article
                   key={car.id}
-                  className="group bg-white border border-slate-200/85 rounded-xl shadow-sm hover:shadow-lg transition-all overflow-hidden flex flex-col"
+                  className="group bg-white border border-slate-200/85 hover:border-[#FFC400]/80 rounded-2xl shadow-[0_6px_22px_rgba(6,26,58,0.06)] hover:shadow-[0_18px_36px_rgba(6,26,58,0.12)] hover:-translate-y-1.5 transition-all duration-200 overflow-hidden flex flex-col"
                 >
                   <div className="relative aspect-[16/10] bg-[#F3F6FA] overflow-hidden">
                     <button
                       type="button"
                       onClick={() => onSelectCarDetails(car)}
-                      className="w-full h-full block cursor-pointer"
+                      className="w-full h-full block cursor-pointer focus:outline-none"
+                      aria-label={`View details for ${car.name}`}
                     >
-                      <img
-                        src={car.images?.[0]}
-                        alt={car.name}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
+                      <CatalogCarImage car={car} />
                     </button>
+                    <div
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#061A3A]/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                      aria-hidden="true"
+                    />
                     {!car.available && (
-                      <span className="absolute top-2.5 left-2.5 bg-[#061A3A]/90 text-white text-[10px] font-bold px-2.5 py-1 rounded">
+                      <span className="absolute top-3 left-3 bg-[#061A3A]/90 text-white text-[10px] font-bold px-2.5 py-1 rounded-md">
                         Unavailable
                       </span>
                     )}
@@ -286,7 +312,7 @@ export const CarsCatalogPage: React.FC<CarsCatalogPageProps> = ({
                       type="button"
                       onClick={() => onToggleFavorite(car.id)}
                       aria-label={`Favorite ${car.name}`}
-                      className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center cursor-pointer"
+                      className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow-sm flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                     >
                       <Heart
                         className={`w-4 h-4 ${
@@ -301,7 +327,7 @@ export const CarsCatalogPage: React.FC<CarsCatalogPageProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectCarDetails(car)}
-                        className="text-left font-display text-[17px] font-extrabold text-[#061A3A] hover:text-[#E0A800] cursor-pointer"
+                        className="text-left font-display text-[17px] font-extrabold text-[#061A3A] hover:text-[#D99B00] transition-colors cursor-pointer"
                       >
                         {car.name}
                       </button>
@@ -338,7 +364,7 @@ export const CarsCatalogPage: React.FC<CarsCatalogPageProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectCarDetails(car)}
-                          className="text-xs font-bold text-[#061A3A] hover:text-[#E0A800] px-2.5 py-2 cursor-pointer"
+                          className="text-xs font-bold text-[#061A3A] hover:text-[#D99B00] px-2.5 py-2 cursor-pointer transition-colors"
                         >
                           Details
                         </button>
@@ -346,10 +372,12 @@ export const CarsCatalogPage: React.FC<CarsCatalogPageProps> = ({
                           type="button"
                           disabled={!car.available}
                           onClick={() => onBookCar(car)}
-                          className="inline-flex items-center gap-1 bg-[#FFC400] hover:bg-[#EFB400] disabled:bg-slate-200 disabled:text-slate-500 text-[#07152E] font-bold text-xs py-2 px-3.5 rounded-full cursor-pointer disabled:cursor-not-allowed"
+                          className="group/btn inline-flex items-center gap-1 bg-[#FFC400] hover:bg-[#EFB400] disabled:bg-slate-200 disabled:text-slate-500 text-[#07152E] font-bold text-xs py-2 px-3.5 rounded-full shadow-xs group-hover:shadow-[0_6px_16px_rgba(255,196,0,0.38)] group-hover:scale-[1.03] transition-all duration-200 cursor-pointer disabled:cursor-not-allowed"
                         >
                           <span>{car.available ? 'Book' : 'Booked'}</span>
-                          {car.available && <ArrowRight className="w-3.5 h-3.5" />}
+                          {car.available && (
+                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                          )}
                         </button>
                       </div>
                     </div>
