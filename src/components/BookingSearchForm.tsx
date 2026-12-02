@@ -9,7 +9,8 @@ import {
   Briefcase,
   CalendarRange,
 } from 'lucide-react';
-import { CarCategoryId, LOCATIONS, RentalMode } from '../data/rentalData';
+import { formatLocationLabel } from '../data/rentalData';
+import { CarCategoryId, LocationDocument, RentalMode } from '../types/rental';
 
 export interface SearchCriteria {
   mode: RentalMode;
@@ -21,6 +22,7 @@ export interface SearchCriteria {
 }
 
 interface BookingSearchFormProps {
+  locations: LocationDocument[];
   criteria: SearchCriteria;
   onChangeCriteria: (updated: SearchCriteria) => void;
   onSearchSubmit: (criteria: SearchCriteria) => void;
@@ -38,12 +40,14 @@ const TABS: Array<{
 ];
 
 export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
+  locations,
   criteria,
   onChangeCriteria,
   onSearchSubmit,
   pickupInputRef,
 }) => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const activeLocations = locations.filter((l) => l.active);
 
   const handleSwapLocations = () => {
     setErrorMsg(null);
@@ -82,7 +86,7 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
       aria-label="Car rental search"
       className="relative z-20 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 -mt-14 sm:-mt-16"
     >
-      {/* Top Folder Tabs Container matching mockup */}
+      {/* Top Folder Tabs Container */}
       <div className="inline-flex flex-wrap items-stretch bg-white/95 backdrop-blur-xs rounded-t-xl shadow-sm border border-b-0 border-slate-200/80 p-1.5 gap-1">
         {TABS.map((tab, idx) => {
           const isActive = criteria.mode === tab.id;
@@ -137,11 +141,14 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
                   className="w-full bg-transparent text-[#0B2347]/75 text-xs font-medium pt-0.5 focus:outline-none cursor-pointer truncate"
                 >
                   <option value="">Select City or Location</option>
-                  {LOCATIONS.map((loc) => (
-                    <option key={loc.id} value={loc.label}>
-                      {loc.label}
-                    </option>
-                  ))}
+                  {activeLocations.map((loc) => {
+                    const label = formatLocationLabel(loc);
+                    return (
+                      <option key={loc.id} value={label}>
+                        {label}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
             </div>
@@ -191,11 +198,14 @@ export const BookingSearchForm: React.FC<BookingSearchFormProps> = ({
                   className="w-full bg-transparent text-[#0B2347]/75 text-xs font-medium pt-0.5 focus:outline-none cursor-pointer truncate"
                 >
                   <option value="">Same as Pickup</option>
-                  {LOCATIONS.map((loc) => (
-                    <option key={loc.id} value={loc.label}>
-                      {loc.label}
-                    </option>
-                  ))}
+                  {activeLocations.map((loc) => {
+                    const label = formatLocationLabel(loc);
+                    return (
+                      <option key={loc.id} value={label}>
+                        {label}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
             </div>

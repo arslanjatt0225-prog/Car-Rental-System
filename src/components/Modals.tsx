@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   X,
   CheckCircle2,
@@ -10,88 +10,163 @@ import {
   Play,
   ArrowRight,
   Phone,
+  Lock,
 } from 'lucide-react';
 import {
-  CarItem,
-  CurrencyCode,
-  FLEET_CARS,
+  formatCurrency,
+  formatLocationLabel,
   HERO_IMAGE,
   INFO_CONTENT,
-  LOCATIONS,
   PROMO_IMAGE,
-  RentalMode,
-  formatCurrency,
 } from '../data/rentalData';
+import {
+  AvailabilityConflictError,
+  calculateRentalPricing,
+  createAtomicBooking,
+  getCarBookedDates,
+  getDateKeysInRange,
+  submitCustomerInquiry,
+} from '../lib/rentalService';
+import { useAuth } from '../contexts/AuthContext';
+import {
+  BookingDocument,
+  CarDocument,
+  CurrencyCode,
+  LocationDocument,
+  RentalMode,
+} from '../types/rental';
 import { SearchCriteria } from './BookingSearchForm';
 
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  selectedCar: CarItem | null;
+  cars: CarDocument[];
+  locations: LocationDocument[];
+  selectedCar: CarDocument | null;
   searchCriteria: SearchCriteria;
   currency: CurrencyCode;
+  onRequireAuth: () => void;
+  onBookingSuccess?: (booking: BookingDocument) => void;
 }
 
 export const BookingModal: React.FC<BookingModalProps> = ({
   isOpen,
   onClose,
+  cars,
+  locations,
   selectedCar,
   searchCriteria,
   currency,
+  onRequireAuth,
+  onBookingSuccess,
 }) => {
-  const [carId, setCarId] = useState<string>(selectedCar?.id ?? FLEET_CARS[0].id);
+  const { user, userProfile } = useAuth();
+  const activeLocations = locations.filter((l) => l.active);
+  const availableCars = cars.filter((c) => c.available);
+
+  const [carId, setCarId] = useState<string>(
+    selectedCar?.id ?? availableCars[0]?.id ?? cars[0]?.id ?? ''
+  );
   const [pickupLocation, setPickupLocation] = useState(
-    searchCriteria.pickupLocation || LOCATIONS[0].label
+    searchCriteria.pickupLocation ||
+      (activeLocations[0] ? formatLocationLabel(activeLocations[0]) : '')
   );
   const [dropoffLocation, setDropoffLocation] = useState(
-    searchCriteria.dropoffLocation || LOCATIONS[1].label
+    searchCriteria.dropoffLocation ||
+      (activeLocations[1] ? formatLocationLabel(activeLocations[1]) : '')
   );
   const [pickupDate, setPickupDate] = useState(searchCriteria.pickupDate);
+  const [pickupTime, setPickupTime] = useState('10:00');
   const [dropoffDate, setDropoffDate] = useState(searchCriteria.dropoffDate);
+  const [dropoffTime, setDropoffTime] = useState('10:00');
   const [withDriver, setWithDriver] = useState(false);
   const [rentalMode, setRentalMode] = useState<RentalMode>(searchCriteria.mode);
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState(userProfile?.fullName || '');
+  const [phone, setPhone] = useState(userProfile?.phone || '');
+  const [email, setEmail] = useState(user?.email || userProfile?.email || '');
+  const [bookedDates, setBookedDates] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
+  const [confirmedBooking, setConfirmedBooking] = useState<BookingDocument | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setCarId(selectedCar?.id ?? FLEET_CARS[0].id);
-      setPickupLocation(searchCriteria.pickupLocation || LOCATIONS[0].label);
-      setDropoffLocation(searchCriteria.dropoffLocation || LOCATIONS[1].label);
+      setCarId(selectedCar?.id ?? availableCars[0]?.id ?? cars[0]?.id ?? '');
+      setPickupLocation(
+        searchCriteria.pickupLocation ||
+          (activeLocations[0] ? formatLocationLabel(activeLocations[0]) : '')
+      );
+      setDropoffLocation(
+        searchCriteria.dropoffLocation ||
+          (activeLocations[1] ? formatLocationLabel(activeLocations[1]) : '')
+      );
       setPickupDate(searchCriteria.pickupDate);
       setDropoffDate(searchCriteria.dropoffDate);
       setRentalMode(searchCriteria.mode);
       setWithDriver(selectedCar?.category === 'With Driver');
+      setFullName(userProfile?.fullName || user?.displayName || '');
+      setPhone(userProfile?.phone || '');
+      setEmail(user?.email || userProfile?.email || '');
       setFormError(null);
-      setConfirmedRef(null);
+      setConfirmedBooking(null);
     }
-  }, [isOpen, selectedCar, searchCriteria]);
+  }, [isOpen, selectedCar, searchCriteria, user, userProfile]);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen || !carId) return;
+    let active = true;
+    getCarBookedDates(carId)
+      .then((dates) => {
+        if (active) setBookedDates(dates);
+      })
+      .catch(() => {
+        if (active) setBookedDates([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, carId]);
 
-  const currentCar = FLEET_CARS.find((c) => c.id === carId) ?? FLEET_CARS[0];
+  const currentCar = cars.find((c) => c.id === carId) ?? cars[0];
 
-  const computeDays = () => {
-    if (!pickupDate || !dropoffDate) return 1;
-    const start = new Date(pickupDate);
-    const end = new Date(dropoffDate);
-    const diff = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-    return diff > 0 ? diff : 1;
-  };
+  const conflictingDates = useMemo(() => {
+    const keys = getDateKeysInRange(pickupDate, dropoffDate);
+    return keys.filter((k) => bookedDates.includes(k));
+  }, [pickupDate, dropoffDate, bookedDates]);
 
-  const days = computeDays();
-  const driverDailyPkr = withDriver ? 1500 : 0;
-  const discountFactor =
-    rentalMode === 'long-term' ? 0.85 : rentalMode === 'corporate' ? 0.8 : 1;
-  const estimatedTotalPkr = Math.round(
-    (currentCar.pricePerDayPkr + driverDailyPkr) * days * discountFactor
-  );
+  const pricing = useMemo(() => {
+    if (!currentCar) {
+      return {
+        rentalDays: 1,
+        baseRentalPkr: 0,
+        driverTotalPkr: 0,
+        discountLabel: null,
+        totalPricePkr: 0,
+      };
+    }
+    return calculateRentalPricing(
+      currentCar,
+      `${pickupDate}T${pickupTime}`,
+      `${dropoffDate}T${dropoffTime}`,
+      rentalMode,
+      withDriver
+    );
+  }, [currentCar, pickupDate, pickupTime, dropoffDate, dropoffTime, rentalMode, withDriver]);
 
-  const handleConfirm = (e: React.FormEvent) => {
+  if (!isOpen || !currentCar) return null;
+
+  const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    if (!user) {
+      onRequireAuth();
+      return;
+    }
+    if (!currentCar.available) {
+      setFormError(`${currentCar.name} is currently unavailable.`);
+      return;
+    }
     if (!fullName.trim()) {
       setFormError('Please enter your full name.');
       return;
@@ -108,9 +183,41 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       setFormError('Drop-off date cannot be before pickup date.');
       return;
     }
-    setFormError(null);
-    const refCode = `CRPK-${Math.floor(100000 + Math.random() * 900000)}`;
-    setConfirmedRef(refCode);
+    if (conflictingDates.length > 0) {
+      setFormError(
+        `Dates unavailable: ${currentCar.name} is already booked on ${conflictingDates[0]}.`
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const booking = await createAtomicBooking({
+        customerId: user.uid,
+        customerName: fullName.trim(),
+        customerPhone: phone.trim(),
+        customerEmail: email.trim(),
+        car: currentCar,
+        pickupLocation,
+        dropoffLocation,
+        pickupDateTime: `${pickupDate}T${pickupTime}`,
+        returnDateTime: `${dropoffDate}T${dropoffTime}`,
+        rentalType: rentalMode,
+        driverRequired: withDriver,
+      });
+      setConfirmedBooking(booking);
+      onBookingSuccess?.(booking);
+    } catch (err) {
+      if (err instanceof AvailabilityConflictError) {
+        setFormError(err.message);
+      } else {
+        setFormError(
+          err instanceof Error ? err.message : 'Unable to save booking in Firestore.'
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -121,14 +228,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       aria-labelledby="booking-modal-title"
     >
       <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-        {/* Header */}
         <div className="bg-[#061A3A] px-6 py-4 flex items-center justify-between text-white">
           <div>
             <h2 id="booking-modal-title" className="font-display text-lg font-extrabold">
-              {confirmedRef ? 'Reservation Confirmed' : 'Complete Your Car Booking'}
+              {confirmedBooking ? 'Reservation Confirmed' : 'Complete Your Car Booking'}
             </h2>
             <p className="text-xs text-white/75">
-              CarRent PK · Instant Confirmation &amp; 24/7 Dispatch Support
+              CarRent PK · Firestore Atomic Availability Lock &amp; Instant Confirmation
             </p>
           </div>
           <button
@@ -141,54 +247,57 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           </button>
         </div>
 
-        {/* Body */}
         <div className="p-6 overflow-y-auto">
-          {confirmedRef ? (
+          {confirmedBooking ? (
             <div className="text-center py-4">
               <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-4">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h3 className="font-display text-2xl font-extrabold text-[#061A3A] mb-1">
-                Thank You, {fullName}!
+                Thank You, {confirmedBooking.customerName}!
               </h3>
               <p className="text-sm text-[#0B2347]/80 mb-5">
-                Your booking request has been received. Our Lahore dispatch desk will call{' '}
-                <span className="font-semibold text-[#061A3A]">{phone}</span> within 15 minutes.
+                Your booking has been saved to Firestore. Our dispatch team will contact{' '}
+                <span className="font-semibold text-[#061A3A]">
+                  {confirmedBooking.customerPhone}
+                </span>{' '}
+                shortly.
               </p>
 
               <div className="bg-[#F3F6FA] border border-slate-200 rounded-xl p-4 text-left space-y-2 text-sm mb-6">
                 <div className="flex justify-between">
                   <span className="text-[#0B2347]/70">Reference ID</span>
-                  <span className="font-bold text-[#061A3A] tabular-nums">{confirmedRef}</span>
+                  <span className="font-bold text-[#061A3A] tabular-nums">
+                    {confirmedBooking.bookingRef}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#0B2347]/70">Vehicle</span>
-                  <span className="font-bold text-[#061A3A]">{currentCar.name}</span>
+                  <span className="font-bold text-[#061A3A]">{confirmedBooking.carName}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#0B2347]/70">Pickup</span>
                   <span className="font-medium text-[#061A3A]">
-                    {pickupLocation} ({pickupDate})
+                    {confirmedBooking.pickupLocation} ({confirmedBooking.pickupDateTime.replace('T', ' ')})
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#0B2347]/70">Drop-off</span>
+                  <span className="text-[#0B2347]/70">Return</span>
                   <span className="font-medium text-[#061A3A]">
-                    {dropoffLocation} ({dropoffDate})
+                    {confirmedBooking.dropoffLocation} ({confirmedBooking.returnDateTime.replace('T', ' ')})
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#0B2347]/70">Driver Option</span>
-                  <span className="font-medium text-[#061A3A]">
-                    {withDriver ? 'With Professional Chauffeur' : 'Self-Drive'}
-                  </span>
+                  <span className="text-[#0B2347]/70">Status</span>
+                  <span className="font-bold text-amber-700">{confirmedBooking.status}</span>
                 </div>
                 <div className="flex justify-between pt-2 border-t border-slate-200">
                   <span className="font-bold text-[#061A3A]">
-                    Estimated Total ({days} {days === 1 ? 'day' : 'days'})
+                    Total ({confirmedBooking.rentalDays}{' '}
+                    {confirmedBooking.rentalDays === 1 ? 'day' : 'days'})
                   </span>
                   <span className="font-display font-extrabold text-[#061A3A] tabular-nums">
-                    {formatCurrency(estimatedTotalPkr, currency)}
+                    {formatCurrency(confirmedBooking.totalPricePkr, currency)}
                   </span>
                 </div>
               </div>
@@ -196,13 +305,29 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-8 py-3 rounded-lg cursor-pointer"
+                className="bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-8 py-3 rounded-full cursor-pointer"
               >
                 Done
               </button>
             </div>
           ) : (
             <form onSubmit={handleConfirm} className="space-y-4">
+              {!user && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <Lock className="w-4 h-4 text-[#E0A800]" />
+                    Please sign in to submit and track your booking.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onRequireAuth}
+                    className="bg-[#061A3A] text-white font-bold px-3.5 py-1.5 rounded-full cursor-pointer"
+                  >
+                    Sign In / Register
+                  </button>
+                </div>
+              )}
+
               {/* Car & Mode Selection */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -216,9 +341,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       onChange={(e) => setCarId(e.target.value)}
                       className="w-full bg-transparent py-2.5 px-2 text-sm font-semibold text-[#07152E] focus:outline-none cursor-pointer"
                     >
-                      {FLEET_CARS.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} — {formatCurrency(c.pricePerDayPkr, currency)}/day
+                      {cars.map((c) => (
+                        <option key={c.id} value={c.id} disabled={!c.available}>
+                          {c.name} — {formatCurrency(c.dailyPricePkr, currency)}/day
+                          {!c.available ? ' (Unavailable)' : ''}
                         </option>
                       ))}
                     </select>
@@ -234,9 +360,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     onChange={(e) => setRentalMode(e.target.value as RentalMode)}
                     className="w-full bg-[#F3F6FA] border border-slate-200 rounded-lg py-2.5 px-3 text-sm font-semibold text-[#07152E] focus:outline-none cursor-pointer"
                   >
-                    <option value="rent">Standard Daily Rental</option>
-                    <option value="long-term">Long Term Rental (15% Off)</option>
-                    <option value="corporate">Corporate Rental (20% Off)</option>
+                    <option value="rent">Standard Rental (Daily/Weekly/Monthly tiers)</option>
+                    <option value="long-term">Long Term Rental</option>
+                    <option value="corporate">Corporate Rental (-10%)</option>
                   </select>
                 </div>
               </div>
@@ -254,11 +380,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       onChange={(e) => setPickupLocation(e.target.value)}
                       className="w-full bg-transparent py-2.5 px-2 text-sm font-medium text-[#07152E] focus:outline-none cursor-pointer"
                     >
-                      {LOCATIONS.map((l) => (
-                        <option key={l.id} value={l.label}>
-                          {l.label}
-                        </option>
-                      ))}
+                      {activeLocations.map((l) => {
+                        const label = formatLocationLabel(l);
+                        return (
+                          <option key={l.id} value={label}>
+                            {label}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 </div>
@@ -274,50 +403,69 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       onChange={(e) => setDropoffLocation(e.target.value)}
                       className="w-full bg-transparent py-2.5 px-2 text-sm font-medium text-[#07152E] focus:outline-none cursor-pointer"
                     >
-                      {LOCATIONS.map((l) => (
-                        <option key={l.id} value={l.label}>
-                          {l.label}
-                        </option>
-                      ))}
+                      {activeLocations.map((l) => {
+                        const label = formatLocationLabel(l);
+                        return (
+                          <option key={l.id} value={label}>
+                            {label}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 </div>
               </div>
 
-              {/* Dates & Driver */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+              {/* Dates, Times & Driver */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#0B2347]/75 mb-1">
-                    Pickup Date
+                    Pickup Date &amp; Time
                   </label>
-                  <div className="relative flex items-center bg-[#F3F6FA] border border-slate-200 rounded-lg">
-                    <Calendar className="w-4 h-4 text-[#E0A800] ml-3 shrink-0" />
+                  <div className="space-y-1.5">
+                    <div className="flex items-center bg-[#F3F6FA] border border-slate-200 rounded-lg">
+                      <Calendar className="w-4 h-4 text-[#E0A800] ml-2.5 shrink-0" />
+                      <input
+                        type="date"
+                        value={pickupDate}
+                        onChange={(e) => setPickupDate(e.target.value)}
+                        className="w-full bg-transparent py-2 px-2 text-xs font-medium text-[#07152E] focus:outline-none tabular-nums"
+                      />
+                    </div>
                     <input
-                      type="date"
-                      value={pickupDate}
-                      onChange={(e) => setPickupDate(e.target.value)}
-                      className="w-full bg-transparent py-2.5 px-2 text-sm font-medium text-[#07152E] focus:outline-none tabular-nums"
+                      type="time"
+                      value={pickupTime}
+                      onChange={(e) => setPickupTime(e.target.value)}
+                      className="w-full bg-[#F3F6FA] border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium tabular-nums"
                     />
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#0B2347]/75 mb-1">
-                    Drop-off Date
+                    Return Date &amp; Time
                   </label>
-                  <div className="relative flex items-center bg-[#F3F6FA] border border-slate-200 rounded-lg">
-                    <Calendar className="w-4 h-4 text-[#E0A800] ml-3 shrink-0" />
+                  <div className="space-y-1.5">
+                    <div className="flex items-center bg-[#F3F6FA] border border-slate-200 rounded-lg">
+                      <Calendar className="w-4 h-4 text-[#E0A800] ml-2.5 shrink-0" />
+                      <input
+                        type="date"
+                        min={pickupDate}
+                        value={dropoffDate}
+                        onChange={(e) => setDropoffDate(e.target.value)}
+                        className="w-full bg-transparent py-2 px-2 text-xs font-medium text-[#07152E] focus:outline-none tabular-nums"
+                      />
+                    </div>
                     <input
-                      type="date"
-                      min={pickupDate}
-                      value={dropoffDate}
-                      onChange={(e) => setDropoffDate(e.target.value)}
-                      className="w-full bg-transparent py-2.5 px-2 text-sm font-medium text-[#07152E] focus:outline-none tabular-nums"
+                      type="time"
+                      value={dropoffTime}
+                      onChange={(e) => setDropoffTime(e.target.value)}
+                      className="w-full bg-[#F3F6FA] border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium tabular-nums"
                     />
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2.5 bg-[#F3F6FA] border border-slate-200 rounded-lg px-3 py-2.5 cursor-pointer select-none">
+                <label className="flex items-center gap-2 bg-[#F3F6FA] border border-slate-200 rounded-lg px-3 py-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={withDriver}
@@ -329,8 +477,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </label>
               </div>
 
+              {conflictingDates.length > 0 && (
+                <p className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  Unavailable on {conflictingDates.join(', ')} due to an existing reservation.
+                </p>
+              )}
+
               {/* Customer Contact */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#0B2347]/75 mb-1">
                     Full Name
@@ -375,24 +529,32 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </p>
               )}
 
-              {/* Summary & Submit */}
               <div className="bg-[#061A3A] text-white rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
                   <p className="text-xs text-white/75">
-                    Estimated Total ({days} {days === 1 ? 'day' : 'days'}
+                    Estimated Total ({pricing.rentalDays}{' '}
+                    {pricing.rentalDays === 1 ? 'day' : 'days'}
                     {withDriver ? ' + Chauffeur' : ''})
+                    {pricing.discountLabel ? ` · ${pricing.discountLabel}` : ''}
                   </p>
                   <p className="font-display text-2xl font-extrabold text-[#FFC400] tabular-nums">
-                    {formatCurrency(estimatedTotalPkr, currency)}
+                    {formatCurrency(pricing.totalPricePkr, currency)}
                   </p>
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-6 py-3 rounded-lg cursor-pointer"
+                  disabled={submitting || conflictingDates.length > 0 || !currentCar.available}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] disabled:bg-slate-400 text-[#07152E] font-bold text-sm px-6 py-3 rounded-full cursor-pointer disabled:cursor-not-allowed"
                 >
-                  <span>Confirm Booking</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>
+                    {submitting
+                      ? 'Confirming...'
+                      : user
+                      ? 'Confirm Booking'
+                      : 'Sign In to Book'}
+                  </span>
+                  {!submitting && <ArrowRight className="w-4 h-4" />}
                 </button>
               </div>
             </form>
@@ -409,12 +571,14 @@ interface QuoteModalProps {
 }
 
 export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose }) => {
-  const [plan, setPlan] = useState('Weekly Rental (15% Off)');
+  const [plan, setPlan] = useState<'Quote' | 'Long Term' | 'Corporate' | 'General'>('Quote');
   const [category, setCategory] = useState('Sedan (Corolla / Civic)');
   const [city, setCity] = useState('Lahore');
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -427,14 +591,30 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || phone.replace(/\D/g, '').length < 10) {
+    if (name.trim().length < 2 || phone.replace(/\D/g, '').length < 10) {
       setError('Please provide your name and a valid phone number.');
       return;
     }
+    setBusy(true);
     setError(null);
-    setSubmitted(true);
+    try {
+      await submitCustomerInquiry({
+        customerName: name.trim(),
+        email: email.trim() || 'guest@carrentpk.com',
+        phone: phone.trim(),
+        inquiryType: plan,
+        message: `Vehicle: ${category} | City: ${city} | Notes: ${
+          notes.trim() || 'Requesting weekly/monthly discounted quote.'
+        }`,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to submit inquiry.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -471,17 +651,17 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose }) => {
                 <CheckCircle2 className="w-7 h-7" />
               </div>
               <h3 className="font-display text-xl font-extrabold text-[#061A3A] mb-1">
-                Quote Request Received!
+                Quote Request Saved!
               </h3>
               <p className="text-sm text-[#0B2347]/80 mb-5">
-                Our corporate &amp; long-term desk will send a tailored {plan} quote for{' '}
-                <span className="font-semibold text-[#061A3A]">{category}</span> in {city} to{' '}
-                <span className="font-semibold text-[#061A3A]">{phone}</span>.
+                Our corporate &amp; long-term desk has received your {plan} inquiry for{' '}
+                <span className="font-semibold text-[#061A3A]">{category}</span> in {city} and will
+                reach out on <span className="font-semibold text-[#061A3A]">{phone}</span>.
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-6 py-2.5 rounded-lg cursor-pointer"
+                className="bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-6 py-2.5 rounded-full cursor-pointer"
               >
                 Close
               </button>
@@ -491,17 +671,19 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose }) => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#0B2347]/75 mb-1">
-                    Discount Plan
+                    Inquiry Type
                   </label>
                   <select
                     value={plan}
-                    onChange={(e) => setPlan(e.target.value)}
+                    onChange={(e) =>
+                      setPlan(e.target.value as 'Quote' | 'Long Term' | 'Corporate' | 'General')
+                    }
                     className="w-full bg-[#F3F6FA] border border-slate-200 rounded-lg px-3 py-2.5 text-sm font-medium text-[#07152E] focus:outline-none"
                   >
-                    <option>Weekly Rental (15% Off)</option>
-                    <option>Monthly Rental (25% Off)</option>
-                    <option>Northern Tour Package</option>
-                    <option>Corporate Fleet Contract</option>
+                    <option value="Quote">Weekly / Monthly Quote</option>
+                    <option value="Long Term">Long Term Rental</option>
+                    <option value="Corporate">Corporate Fleet Contract</option>
+                    <option value="General">Northern Tour Inquiry</option>
                   </select>
                 </div>
 
@@ -541,14 +723,14 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose }) => {
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#0B2347]/75 mb-1">
                     Your Name
                   </label>
                   <input
                     type="text"
-                    placeholder="Full name or company"
+                    placeholder="Full name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full bg-[#F3F6FA] border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-[#07152E] focus:outline-none"
@@ -556,7 +738,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose }) => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#0B2347]/75 mb-1">
-                    Phone / WhatsApp
+                    Phone
                   </label>
                   <input
                     type="tel"
@@ -564,6 +746,18 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose }) => {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full bg-[#F3F6FA] border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-[#07152E] focus:outline-none tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#0B2347]/75 mb-1">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="you@company.pk"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full bg-[#F3F6FA] border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-[#07152E] focus:outline-none"
                   />
                 </div>
               </div>
@@ -589,10 +783,11 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose }) => {
 
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm py-3 rounded-lg cursor-pointer"
+                disabled={busy}
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] disabled:opacity-60 text-[#07152E] font-bold text-sm py-3 rounded-full cursor-pointer"
               >
-                <span>Submit Quote Request</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>{busy ? 'Submitting...' : 'Submit Quote Request'}</span>
+                {!busy && <ArrowRight className="w-4 h-4" />}
               </button>
             </form>
           )}
@@ -698,7 +893,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
               onClose();
               onBookNow();
             }}
-            className="inline-flex items-center gap-1.5 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-xs sm:text-sm px-4 py-2 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-xs sm:text-sm px-4 py-2 rounded-full cursor-pointer"
           >
             <span>Book This Experience</span>
             <ArrowRight className="w-4 h-4" />
@@ -711,17 +906,20 @@ export const VideoModal: React.FC<VideoModalProps> = ({
 
 interface InfoModalProps {
   infoKey: keyof typeof INFO_CONTENT | null;
+  locations?: LocationDocument[];
   onClose: () => void;
   onBookNow: () => void;
 }
 
 export const InfoModal: React.FC<InfoModalProps> = ({
   infoKey,
+  locations,
   onClose,
   onBookNow,
 }) => {
   if (!infoKey) return null;
   const content = INFO_CONTENT[infoKey];
+  const activeHubs = locations?.filter((l) => l.active) ?? [];
 
   return (
     <div
@@ -730,7 +928,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({
       aria-modal="true"
       aria-labelledby="info-modal-title"
     >
-      <div className="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
         <div className="bg-[#061A3A] px-6 py-4 flex items-center justify-between text-white">
           <div>
             <h2 id="info-modal-title" className="font-display text-lg font-extrabold">
@@ -748,23 +946,41 @@ export const InfoModal: React.FC<InfoModalProps> = ({
           </button>
         </div>
 
-        <div className="p-6 space-y-4">
-          {content.items.map((item) => (
-            <div
-              key={item.heading}
-              className="bg-[#F3F6FA] border border-slate-200/80 rounded-xl p-4"
-            >
-              <div className="flex items-center gap-2 mb-1">
-                <ShieldCheck className="w-4 h-4 text-[#E0A800] shrink-0" />
-                <h3 className="font-display text-sm font-bold text-[#061A3A]">
-                  {item.heading}
-                </h3>
-              </div>
-              <p className="text-xs sm:text-sm text-[#0B2347]/80 leading-relaxed pl-6">
-                {item.body}
-              </p>
-            </div>
-          ))}
+        <div className="p-6 space-y-3 overflow-y-auto">
+          {infoKey === 'locations' && activeHubs.length > 0
+            ? activeHubs.map((hub) => (
+                <div
+                  key={hub.id}
+                  className="bg-[#F3F6FA] border border-slate-200/80 rounded-xl p-4"
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-[#E0A800] shrink-0" />
+                      <h3 className="font-display text-sm font-bold text-[#061A3A]">
+                        {hub.city} — {hub.name}
+                      </h3>
+                    </div>
+                    <span className="text-[11px] font-bold text-emerald-700">{hub.hours}</span>
+                  </div>
+                  <p className="text-xs text-[#0B2347]/80 pl-6">{hub.address}</p>
+                </div>
+              ))
+            : content.items.map((item) => (
+                <div
+                  key={item.heading}
+                  className="bg-[#F3F6FA] border border-slate-200/80 rounded-xl p-4"
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <ShieldCheck className="w-4 h-4 text-[#E0A800] shrink-0" />
+                    <h3 className="font-display text-sm font-bold text-[#061A3A]">
+                      {item.heading}
+                    </h3>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#0B2347]/80 leading-relaxed pl-6">
+                    {item.body}
+                  </p>
+                </div>
+              ))}
 
           <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
             <a
@@ -781,7 +997,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({
                 onClose();
                 onBookNow();
               }}
-              className="inline-flex items-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-xs sm:text-sm px-5 py-2.5 rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full cursor-pointer"
             >
               <span>Book a Car</span>
               <ArrowRight className="w-4 h-4" />

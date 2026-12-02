@@ -12,19 +12,27 @@ import {
   ArrowRight,
   Menu,
   X,
+  UserCircle2,
+  Shield,
+  LogOut,
+  CalendarCheck,
 } from 'lucide-react';
-import { CurrencyCode, LanguageCode, RentalMode } from '../data/rentalData';
+import { CurrencyCode, LanguageCode, RentalMode, AppRoute } from '../types/rental';
 import { BrandLogo } from './BrandLogo';
+import { useAuth } from '../contexts/AuthContext';
 
 interface NavbarProps {
   activeNav: string;
+  currentRoute: AppRoute;
   onSelectNav: (navId: string, mode?: RentalMode) => void;
+  onNavigateRoute: (route: AppRoute) => void;
   currency: CurrencyCode;
   onCurrencyChange: (currency: CurrencyCode) => void;
   language: LanguageCode;
   onLanguageChange: (language: LanguageCode) => void;
   onOpenSearch: () => void;
   onOpenBooking: () => void;
+  onOpenAuth: (mode: 'login' | 'register') => void;
   onOpenInfo: (key: 'locations' | 'terms' | 'privacy' | 'faqs' | 'careers') => void;
 }
 
@@ -41,22 +49,31 @@ const NAV_ITEMS: Array<{ id: string; label: string; mode?: RentalMode }> = [
 
 export const Navbar: React.FC<NavbarProps> = ({
   activeNav,
+  currentRoute,
   onSelectNav,
+  onNavigateRoute,
   currency,
   onCurrencyChange,
   language,
   onLanguageChange,
   onOpenSearch,
   onOpenBooking,
+  onOpenAuth,
   onOpenInfo,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const { user, userProfile, isAdmin, logout } = useAuth();
 
   const handleNavClick = (item: { id: string; label: string; mode?: RentalMode }) => {
     setMobileMenuOpen(false);
     if (item.id === 'locations') {
       onSelectNav('locations');
       onOpenInfo('locations');
+      return;
+    }
+    if (item.id === 'cars') {
+      onNavigateRoute('cars');
       return;
     }
     onSelectNav(item.id, item.mode);
@@ -66,9 +83,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="sticky top-0 z-40 w-full bg-white shadow-sm">
       {/* Top Information Bar */}
       <div className="bg-[#061A3A] text-white text-xs">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left Contact Details */}
-          <div className="flex items-center gap-3 sm:gap-5 overflow-hidden">
+          <div className="flex items-center gap-2.5 sm:gap-4 overflow-hidden">
             <button
               type="button"
               onClick={() => onOpenInfo('locations')}
@@ -92,16 +109,16 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <a
               href="mailto:booking@carrentpk.com"
-              className="hidden md:flex items-center gap-1.5 text-white/95 hover:text-[#FFC400] transition-colors whitespace-nowrap"
+              className="hidden lg:flex items-center gap-1.5 text-white/95 hover:text-[#FFC400] transition-colors whitespace-nowrap"
             >
               <Mail className="w-3.5 h-3.5 text-white/90 shrink-0" />
               <span>booking@carrentpk.com</span>
             </a>
           </div>
 
-          {/* Right Socials + Currency + Language */}
-          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-            <div className="hidden lg:flex items-center gap-3 text-white/90">
+          {/* Right Socials + Currency + Language + Auth Portal */}
+          <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+            <div className="hidden xl:flex items-center gap-3 text-white/90">
               <a
                 href="#footer"
                 aria-label="CarRent PK Facebook"
@@ -132,7 +149,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </a>
             </div>
 
-            <span className="hidden lg:block w-px h-3.5 bg-white/25 shrink-0" aria-hidden="true" />
+            <span className="hidden xl:block w-px h-3.5 bg-white/25 shrink-0" aria-hidden="true" />
 
             {/* Currency Selector */}
             <div className="relative flex items-center">
@@ -161,7 +178,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="w-px h-3.5 bg-white/25 shrink-0" aria-hidden="true" />
 
             {/* Language Selector */}
-            <div className="relative flex items-center">
+            <div className="relative hidden sm:flex items-center">
               <label htmlFor="language-select" className="sr-only">
                 Language
               </label>
@@ -180,6 +197,102 @@ export const Navbar: React.FC<NavbarProps> = ({
               </select>
               <ChevronDown className="w-3 h-3 text-white/80 pointer-events-none -ml-3.5" />
             </div>
+
+            <span className="hidden sm:block w-px h-3.5 bg-white/25 shrink-0" aria-hidden="true" />
+
+            {/* Account / Admin Access */}
+            {user ? (
+              <div className="relative flex items-center gap-2">
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateRoute('admin')}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold text-[11px] cursor-pointer transition-colors ${
+                      currentRoute === 'admin'
+                        ? 'bg-[#FFC400] text-[#07152E]'
+                        : 'bg-white/10 hover:bg-[#FFC400] text-[#FFC400] hover:text-[#07152E]'
+                    }`}
+                  >
+                    <Shield className="w-3 h-3" />
+                    <span>Admin</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((p) => !p)}
+                  className="inline-flex items-center gap-1.5 text-white/95 hover:text-[#FFC400] font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  <UserCircle2 className="w-3.5 h-3.5 text-[#FFC400]" />
+                  <span className="max-w-[100px] truncate">
+                    {userProfile?.fullName?.split(' ')[0] || 'Account'}
+                  </span>
+                  <ChevronDown className="w-3 h-3" />
+                </button>
+
+                {accountMenuOpen && (
+                  <div className="absolute right-0 top-7 w-48 bg-white text-[#07152E] rounded-xl shadow-xl border border-slate-200 py-1.5 z-50">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        onNavigateRoute('account');
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-bold hover:bg-[#F3F6FA] flex items-center gap-2 cursor-pointer"
+                    >
+                      <CalendarCheck className="w-3.5 h-3.5 text-[#E0A800]" />
+                      <span>My Bookings &amp; Profile</span>
+                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          onNavigateRoute('admin');
+                        }}
+                        className="w-full px-3.5 py-2 text-left text-xs font-bold hover:bg-[#F3F6FA] flex items-center gap-2 cursor-pointer"
+                      >
+                        <Shield className="w-3.5 h-3.5 text-[#061A3A]" />
+                        <span>Admin Dashboard</span>
+                      </button>
+                    )}
+                    <div className="my-1 border-t border-slate-100" />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setAccountMenuOpen(false);
+                        await logout();
+                        if (currentRoute === 'account' || currentRoute === 'admin') {
+                          onNavigateRoute('home');
+                        }
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-bold text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('login')}
+                  className="text-white/95 hover:text-[#FFC400] font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  Login
+                </button>
+                <span className="text-white/30">/</span>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('register')}
+                  className="text-[#FFC400] hover:text-white font-bold cursor-pointer whitespace-nowrap"
+                >
+                  Register
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -202,10 +315,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Desktop Navigation Links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden xl:flex items-center gap-6 h-full"
+            className="hidden xl:flex items-center gap-5 h-full"
           >
             {NAV_ITEMS.map((item) => {
-              const isActive = activeNav === item.id;
+              const isActive =
+                (currentRoute === 'home' && activeNav === item.id) ||
+                (currentRoute === 'cars' && item.id === 'cars') ||
+                (currentRoute === 'car-detail' && item.id === 'cars');
               return (
                 <button
                   key={item.id}
@@ -229,10 +345,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Compact Nav for lg screens (1024-1279px) */}
           <nav
             aria-label="Compact navigation"
-            className="hidden lg:flex xl:hidden items-center gap-3.5 h-full"
+            className="hidden lg:flex xl:hidden items-center gap-3 h-full"
           >
             {NAV_ITEMS.map((item) => {
-              const isActive = activeNav === item.id;
+              const isActive =
+                (currentRoute === 'home' && activeNav === item.id) ||
+                (currentRoute === 'cars' && item.id === 'cars') ||
+                (currentRoute === 'car-detail' && item.id === 'cars');
               return (
                 <button
                   key={item.id}
@@ -254,7 +373,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={onOpenSearch}
@@ -288,10 +407,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-4 shadow-lg">
+          <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-4 shadow-lg max-h-[82vh] overflow-y-auto">
             <nav className="flex flex-col gap-1">
               {NAV_ITEMS.map((item) => {
-                const isActive = activeNav === item.id;
+                const isActive =
+                  (currentRoute === 'home' && activeNav === item.id) ||
+                  (currentRoute === 'cars' && item.id === 'cars');
                 return (
                   <button
                     key={item.id}
@@ -308,18 +429,77 @@ export const Navbar: React.FC<NavbarProps> = ({
                 );
               })}
             </nav>
-            <div className="mt-4 pt-3 border-t border-slate-100 flex flex-col gap-2.5">
-              <div className="flex items-center justify-between text-xs text-[#0B2347]/80 px-1">
-                <span>+92 300 123 4567</span>
-                <span>booking@carrentpk.com</span>
-              </div>
+
+            <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col gap-2">
+              {user ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onNavigateRoute('account');
+                    }}
+                    className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold text-[#061A3A] bg-[#F3F6FA] flex items-center gap-2 cursor-pointer"
+                  >
+                    <CalendarCheck className="w-4 h-4 text-[#E0A800]" />
+                    <span>My Bookings &amp; Profile</span>
+                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        onNavigateRoute('admin');
+                      }}
+                      className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold text-white bg-[#061A3A] flex items-center gap-2 cursor-pointer"
+                    >
+                      <Shield className="w-4 h-4 text-[#FFC400]" />
+                      <span>Admin Dashboard</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMobileMenuOpen(false);
+                      await logout();
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-red-600 hover:bg-red-50 cursor-pointer"
+                  >
+                    Sign Out
+                  </button>
+                </>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenAuth('login');
+                    }}
+                    className="py-2.5 rounded-lg border border-slate-200 text-sm font-bold text-[#061A3A] cursor-pointer"
+                  >
+                    Login
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenAuth('register');
+                    }}
+                    className="py-2.5 rounded-lg bg-[#061A3A] text-sm font-bold text-white cursor-pointer"
+                  >
+                    Register
+                  </button>
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onOpenBooking();
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-5 py-3 rounded-full cursor-pointer"
+                className="w-full mt-1 inline-flex items-center justify-center gap-2 bg-[#FFC400] hover:bg-[#EFB400] text-[#07152E] font-bold text-sm px-5 py-3 rounded-full cursor-pointer"
               >
                 <span>Book Now</span>
                 <ArrowRight className="w-4 h-4" />

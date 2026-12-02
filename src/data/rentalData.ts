@@ -1,39 +1,6 @@
-export type CurrencyCode = 'PKR' | 'USD' | 'AED';
-export type LanguageCode = 'English' | 'Urdu';
-export type RentalMode = 'rent' | 'long-term' | 'corporate';
-export type CarCategoryId = 'Economy' | 'Sedan' | 'SUV' | 'Luxury' | 'Family' | 'With Driver';
+import { CarCategoryId, CarDocument, CurrencyCode, LocationDocument } from '../types/rental';
 
-export interface CarItem {
-  id: string;
-  name: string;
-  category: CarCategoryId;
-  secondaryCategories?: CarCategoryId[];
-  seats: number;
-  transmission: 'Automatic' | 'Manual';
-  pricePerDayPkr: number;
-  image: string;
-  featured: boolean;
-  locations: string[];
-  driverAvailable: boolean;
-  fuelType: string;
-  ac: boolean;
-}
-
-export interface CategoryItem {
-  id: CarCategoryId;
-  label: string;
-  image?: string;
-  visualType?: 'photo' | 'economy-svg' | 'driver-svg';
-  subtitle: string;
-}
-
-export interface LocationOption {
-  id: string;
-  city: string;
-  label: string;
-  address: string;
-  hours: string;
-}
+export type { CurrencyCode, LanguageCode, RentalMode, CarCategoryId } from '../types/rental';
 
 export const HERO_IMAGE = '/src/assets/images/hero_lahore_sedan_1796188820467.jpg';
 export const PROMO_IMAGE = '/src/assets/images/promo_mountain_road_1796188822518.jpg';
@@ -45,242 +12,265 @@ export const CAR_IMAGES = {
   brv: '/src/assets/images/car_brv_family_1796188821817.jpg',
 } as const;
 
-export const LOCATIONS: LocationOption[] = [
+export const DEFAULT_LOCATIONS: LocationDocument[] = [
   {
     id: 'lahore-gulberg',
     city: 'Lahore',
-    label: 'Lahore — Gulberg III',
+    name: 'Gulberg III Main Boulevard Hub',
     address: 'Main Boulevard, Gulberg III, Lahore',
     hours: 'Open 24/7',
+    active: true,
   },
   {
     id: 'lahore-airport',
     city: 'Lahore',
-    label: 'Lahore — Allama Iqbal Airport',
+    name: 'Allama Iqbal International Airport Desk',
     address: 'Arrivals Terminal, Allama Iqbal International Airport, Lahore',
     hours: 'Open 24/7',
+    active: true,
   },
   {
     id: 'lahore-dha',
     city: 'Lahore',
-    label: 'Lahore — DHA Phase 5',
+    name: 'DHA Phase 5 Commercial Hub',
     address: 'Sector K Commercial, DHA Phase 5, Lahore',
     hours: '08:00 AM – 11:00 PM',
+    active: true,
   },
   {
     id: 'islamabad-airport',
     city: 'Islamabad',
-    label: 'Islamabad — International Airport',
+    name: 'Islamabad International Airport Counter',
     address: 'Airport Arrival Concourse, Islamabad',
     hours: 'Open 24/7',
+    active: true,
   },
   {
     id: 'islamabad-bluearea',
     city: 'Islamabad',
-    label: 'Islamabad — Blue Area (F-6)',
+    name: 'Blue Area (F-6) Corporate Desk',
     address: 'Jinnah Avenue, Blue Area, Islamabad',
     hours: '08:00 AM – 11:00 PM',
+    active: true,
   },
   {
     id: 'karachi-airport',
     city: 'Karachi',
-    label: 'Karachi — Jinnah Airport',
+    name: 'Jinnah International Airport Terminal 1',
     address: 'Terminal 1 Arrivals, Jinnah International Airport, Karachi',
     hours: 'Open 24/7',
+    active: true,
   },
   {
     id: 'karachi-clifton',
     city: 'Karachi',
-    label: 'Karachi — Clifton Block 4',
+    name: 'Clifton Block 4 Hub',
     address: 'Marine Promenade, Clifton Block 4, Karachi',
     hours: '08:00 AM – 11:00 PM',
+    active: true,
   },
   {
     id: 'rawalpindi-saddar',
     city: 'Rawalpindi',
-    label: 'Rawalpindi — Saddar',
+    name: 'Saddar Kashmir Road Hub',
     address: 'Kashmir Road, Saddar, Rawalpindi',
     hours: '08:00 AM – 10:00 PM',
+    active: true,
   },
   {
-    id: 'faisalabad',
+    id: 'faisalabad-peoples',
     city: 'Faisalabad',
-    label: 'Faisalabad — Peoples Colony',
+    name: 'Peoples Colony No. 1 Hub',
     address: 'Satiana Road, Peoples Colony No. 1, Faisalabad',
     hours: '08:00 AM – 10:00 PM',
+    active: true,
   },
   {
-    id: 'multan',
+    id: 'multan-cantt',
     city: 'Multan',
-    label: 'Multan — Cantt',
+    name: 'Multan Cantt Abdali Road Hub',
     address: 'Abdali Road, Multan Cantt',
     hours: '08:00 AM – 10:00 PM',
+    active: true,
   },
 ];
 
-export const CATEGORIES: CategoryItem[] = [
-  {
-    id: 'Economy',
-    label: 'Economy',
-    visualType: 'economy-svg',
-    subtitle: 'Fuel-efficient city rides',
-  },
-  {
-    id: 'Sedan',
-    label: 'Sedan',
-    image: CAR_IMAGES.corolla,
-    visualType: 'photo',
-    subtitle: 'Executive daily comfort',
-  },
-  {
-    id: 'SUV',
-    label: 'SUV',
-    image: CAR_IMAGES.fortuner,
-    visualType: 'photo',
-    subtitle: '4x4 power & mountain ready',
-  },
-  {
-    id: 'Luxury',
-    label: 'Luxury',
-    image: CAR_IMAGES.civic,
-    visualType: 'photo',
-    subtitle: 'Premium executive trim',
-  },
-  {
-    id: 'Family',
-    label: 'Family',
-    image: CAR_IMAGES.brv,
-    visualType: 'photo',
-    subtitle: 'Spacious 7-seat versatility',
-  },
-  {
-    id: 'With Driver',
-    label: 'With Driver',
-    visualType: 'driver-svg',
-    subtitle: 'Professional chauffeur service',
-  },
-];
-
-export const FLEET_CARS: CarItem[] = [
+export const DEFAULT_CARS: CarDocument[] = [
   {
     id: 'toyota-corolla',
     name: 'Toyota Corolla',
+    brand: 'Toyota',
+    model: 'Altis Grande 1.8 CVT',
     category: 'Sedan',
     secondaryCategories: ['Economy', 'With Driver'],
+    registrationNumber: 'LEA-24-4102',
+    images: [CAR_IMAGES.corolla],
     seats: 5,
     transmission: 'Automatic',
-    pricePerDayPkr: 7500,
-    image: CAR_IMAGES.corolla,
+    fuelType: 'Petrol',
+    dailyPricePkr: 7500,
+    weeklyPricePkr: 46500,
+    monthlyPricePkr: 175000,
+    description:
+      'Clean, fuel-efficient pearl white Toyota Corolla Altis ideal for Lahore city travel, motorway commutes, and airport transfers.',
+    available: true,
+    withDriverAvailable: true,
     featured: true,
     locations: ['Lahore', 'Islamabad', 'Karachi', 'Rawalpindi', 'Faisalabad', 'Multan'],
-    driverAvailable: true,
-    fuelType: 'Petrol',
-    ac: true,
   },
   {
     id: 'honda-civic',
     name: 'Honda Civic',
+    brand: 'Honda',
+    model: 'Oriel 1.5 VTEC Turbo',
     category: 'Luxury',
     secondaryCategories: ['Sedan', 'With Driver'],
+    registrationNumber: 'IDC-24-7719',
+    images: [CAR_IMAGES.civic],
     seats: 5,
     transmission: 'Automatic',
-    pricePerDayPkr: 8500,
-    image: CAR_IMAGES.civic,
+    fuelType: 'Petrol',
+    dailyPricePkr: 8500,
+    weeklyPricePkr: 53000,
+    monthlyPricePkr: 198000,
+    description:
+      'Sleek executive Honda Civic with dual-zone climate control, leather interior, and smooth highway cruising.',
+    available: true,
+    withDriverAvailable: true,
     featured: true,
     locations: ['Lahore', 'Islamabad', 'Karachi', 'Rawalpindi'],
-    driverAvailable: true,
-    fuelType: 'Petrol',
-    ac: true,
   },
   {
     id: 'toyota-fortuner',
     name: 'Toyota Fortuner',
+    brand: 'Toyota',
+    model: 'Sigma 4 2.8L 4x4',
     category: 'SUV',
     secondaryCategories: ['Luxury', 'With Driver'],
+    registrationNumber: 'LHR-25-9001',
+    images: [CAR_IMAGES.fortuner],
     seats: 7,
     transmission: 'Automatic',
-    pricePerDayPkr: 18000,
-    image: CAR_IMAGES.fortuner,
+    fuelType: 'Diesel',
+    dailyPricePkr: 18000,
+    weeklyPricePkr: 112000,
+    monthlyPricePkr: 420000,
+    description:
+      'Commanding 7-seater 4x4 SUV engineered for corporate protocol, VIP travel, and northern mountain routes.',
+    available: true,
+    withDriverAvailable: true,
     featured: true,
     locations: ['Lahore', 'Islamabad', 'Karachi', 'Rawalpindi', 'Multan'],
-    driverAvailable: true,
-    fuelType: 'Diesel',
-    ac: true,
   },
   {
     id: 'honda-brv',
     name: 'Honda BR-V',
+    brand: 'Honda',
+    model: 'i-VTEC S 7-Seater',
     category: 'Family',
     secondaryCategories: ['SUV', 'With Driver'],
+    registrationNumber: 'KHI-24-3318',
+    images: [CAR_IMAGES.brv],
     seats: 7,
     transmission: 'Automatic',
-    pricePerDayPkr: 12000,
-    image: CAR_IMAGES.brv,
+    fuelType: 'Petrol',
+    dailyPricePkr: 12000,
+    weeklyPricePkr: 74000,
+    monthlyPricePkr: 275000,
+    description:
+      'Spacious 3-row family MPV with rear AC vents and generous luggage room for intercity family trips.',
+    available: true,
+    withDriverAvailable: true,
     featured: true,
     locations: ['Lahore', 'Islamabad', 'Karachi', 'Faisalabad', 'Multan'],
-    driverAvailable: true,
-    fuelType: 'Petrol',
-    ac: true,
   },
   {
     id: 'toyota-yaris-economy',
     name: 'Toyota Yaris ATIV',
+    brand: 'Toyota',
+    model: 'ATIV X 1.5 CVT',
     category: 'Economy',
     secondaryCategories: ['Sedan'],
+    registrationNumber: 'LHR-24-2150',
+    images: [CAR_IMAGES.corolla],
     seats: 5,
     transmission: 'Automatic',
-    pricePerDayPkr: 6200,
-    image: CAR_IMAGES.corolla,
+    fuelType: 'Petrol',
+    dailyPricePkr: 6200,
+    weeklyPricePkr: 38500,
+    monthlyPricePkr: 145000,
+    description:
+      'Smart, budget-friendly automatic compact sedan offering low fuel consumption and nimble city handling.',
+    available: true,
+    withDriverAvailable: true,
     featured: false,
     locations: ['Lahore', 'Islamabad', 'Karachi', 'Rawalpindi', 'Faisalabad', 'Multan'],
-    driverAvailable: true,
-    fuelType: 'Petrol',
-    ac: true,
   },
   {
     id: 'corolla-altis-chauffeur',
     name: 'Corolla Altis (Chauffeur)',
+    brand: 'Toyota',
+    model: 'Altis X 1.6 Automatic',
     category: 'With Driver',
     secondaryCategories: ['Sedan', 'Luxury'],
+    registrationNumber: 'ISB-24-5520',
+    images: [CAR_IMAGES.corolla],
     seats: 5,
     transmission: 'Automatic',
-    pricePerDayPkr: 9500,
-    image: CAR_IMAGES.corolla,
+    fuelType: 'Petrol',
+    dailyPricePkr: 9500,
+    weeklyPricePkr: 59000,
+    monthlyPricePkr: 220000,
+    description:
+      'Paired with a verified, uniformed CarRent PK chauffeur for stress-free executive meetings and airport transfers.',
+    available: true,
+    withDriverAvailable: true,
     featured: false,
     locations: ['Lahore', 'Islamabad', 'Karachi', 'Rawalpindi'],
-    driverAvailable: true,
-    fuelType: 'Petrol',
-    ac: true,
   },
   {
     id: 'civic-rs-executive',
     name: 'Honda Civic RS Turbo',
+    brand: 'Honda',
+    model: 'RS 1.5L Turbocharged',
     category: 'Luxury',
     secondaryCategories: ['Sedan', 'With Driver'],
+    registrationNumber: 'LHR-25-1109',
+    images: [CAR_IMAGES.civic],
     seats: 5,
     transmission: 'Automatic',
-    pricePerDayPkr: 11500,
-    image: CAR_IMAGES.civic,
+    fuelType: 'Petrol',
+    dailyPricePkr: 11500,
+    weeklyPricePkr: 72000,
+    monthlyPricePkr: 268000,
+    description:
+      'Flagship Civic RS with Honda Sensing safety suite, sporty trim, and premium cabin comfort.',
+    available: true,
+    withDriverAvailable: true,
     featured: false,
     locations: ['Lahore', 'Islamabad', 'Karachi'],
-    driverAvailable: true,
-    fuelType: 'Petrol',
-    ac: true,
   },
   {
     id: 'fortuner-legender',
     name: 'Fortuner Legender 4x4',
+    brand: 'Toyota',
+    model: 'Legender 2.8 Diesel',
     category: 'SUV',
     secondaryCategories: ['Luxury', 'Family', 'With Driver'],
+    registrationNumber: 'ISB-25-8800',
+    images: [CAR_IMAGES.fortuner],
     seats: 7,
     transmission: 'Automatic',
-    pricePerDayPkr: 22500,
-    image: CAR_IMAGES.fortuner,
+    fuelType: 'Diesel',
+    dailyPricePkr: 22500,
+    weeklyPricePkr: 142000,
+    monthlyPricePkr: 525000,
+    description:
+      'Top-of-the-line Fortuner Legender built for VIP delegations, weddings, and Hunza/Skardu expeditions.',
+    available: true,
+    withDriverAvailable: true,
     featured: false,
     locations: ['Lahore', 'Islamabad', 'Karachi'],
-    driverAvailable: true,
-    fuelType: 'Diesel',
-    ac: true,
   },
 ];
 
@@ -295,6 +285,19 @@ export function formatCurrency(amountPkr: number, currency: CurrencyCode): strin
   const converted = Math.round(amountPkr * rate);
   return `${symbol} ${converted.toLocaleString('en-US')}`;
 }
+
+export function formatLocationLabel(loc: Pick<LocationDocument, 'city' | 'name'>): string {
+  return `${loc.city} — ${loc.name}`;
+}
+
+export const CATEGORY_LIST: CarCategoryId[] = [
+  'Economy',
+  'Sedan',
+  'SUV',
+  'Luxury',
+  'Family',
+  'With Driver',
+];
 
 export interface InfoModalContent {
   title: string;
@@ -335,7 +338,7 @@ export const INFO_CONTENT: Record<string, InfoModalContent> = {
       },
       {
         heading: 'Cancellations & Modifications',
-        body: 'Free rescheduling or cancellation up to 12 hours prior to pickup time with zero hidden penalties.',
+        body: 'Free rescheduling or cancellation for Pending and Confirmed bookings directly from your My Bookings portal.',
       },
     ],
   },
@@ -345,11 +348,11 @@ export const INFO_CONTENT: Record<string, InfoModalContent> = {
     items: [
       {
         heading: 'Data Protection',
-        body: 'Your contact details, CNIC verification, and itinerary data are encrypted and used strictly for vehicle dispatch and customer support.',
+        body: 'Your contact details, account profile, and booking itinerary are isolated in Firestore security rules so only you and authorized dispatch admins can view them.',
       },
       {
-        heading: 'No Third-Party Sharing',
-        body: 'CarRent PK never sells or shares personal customer information with external marketing agencies.',
+        heading: 'No Password Storage in Database',
+        body: 'Authentication credentials are managed exclusively by Firebase Authentication; passwords are never stored in Firestore.',
       },
     ],
   },
@@ -359,15 +362,15 @@ export const INFO_CONTENT: Record<string, InfoModalContent> = {
     items: [
       {
         heading: 'Can I book a car with a professional driver?',
-        body: 'Yes! Every vehicle in our fleet can be booked either self-drive or with a verified, uniformed chauffeur experienced on city and northern routes.',
+        body: 'Yes! Vehicles marked with driver availability can be booked self-drive or with a verified, uniformed chauffeur.',
+      },
+      {
+        heading: 'How does double-booking prevention work?',
+        body: 'Every reservation uses an atomic Firestore transaction that locks your selected dates so two customers cannot book the same car on overlapping dates.',
       },
       {
         heading: 'Do you offer weekly and monthly discounts?',
-        body: 'Yes, weekly rentals enjoy up to 15% savings and monthly corporate or personal contracts receive customized discounted rates.',
-      },
-      {
-        heading: 'Is airport pickup available late at night?',
-        body: 'Our Lahore, Islamabad, and Karachi airport desks operate 24/7 with flight-tracking for punctual pickups.',
+        body: 'Yes, bookings of 7+ days automatically use our discounted weekly rate, and 30+ days automatically apply our monthly rate.',
       },
     ],
   },

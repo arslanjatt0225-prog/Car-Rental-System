@@ -1,0 +1,361 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Hardened Global Primitives
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'arslanjatt0225@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedStringArray(arr, maxLen, maxItemLen) {
+      return arr is list &&
+        arr.size() <= maxLen &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= maxItemLen));
+    }
+
+    // =========================================================================
+    // Validation Blueprints
+    // =========================================================================
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'phone', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'fullName', 'email', 'phone', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 30 &&
+        data.role in ['customer', 'admin'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdmin(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == adminId &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCar(data, carId) {
+      return data.keys().hasAll([
+          'id', 'name', 'brand', 'model', 'category', 'secondaryCategories',
+          'registrationNumber', 'images', 'seats', 'transmission', 'fuelType',
+          'dailyPricePkr', 'weeklyPricePkr', 'monthlyPricePkr', 'description',
+          'available', 'withDriverAvailable', 'featured', 'locations',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'brand', 'model', 'category', 'secondaryCategories',
+          'registrationNumber', 'images', 'seats', 'transmission', 'fuelType',
+          'dailyPricePkr', 'weeklyPricePkr', 'monthlyPricePkr', 'description',
+          'available', 'withDriverAvailable', 'featured', 'locations',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == carId &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.brand is string && data.brand.size() >= 2 && data.brand.size() <= 60 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+        data.category in ['Economy', 'Sedan', 'SUV', 'Luxury', 'Family', 'With Driver'] &&
+        isBoundedStringArray(data.secondaryCategories, 6, 30) &&
+        data.registrationNumber is string && data.registrationNumber.size() >= 2 && data.registrationNumber.size() <= 30 &&
+        isBoundedStringArray(data.images, 5, 600) &&
+        data.images.size() >= 1 &&
+        data.seats is number && data.seats >= 2 && data.seats <= 15 &&
+        data.transmission in ['Automatic', 'Manual'] &&
+        data.fuelType in ['Petrol', 'Diesel', 'Hybrid', 'Electric'] &&
+        data.dailyPricePkr is number && data.dailyPricePkr > 0 && data.dailyPricePkr <= 1000000 &&
+        data.weeklyPricePkr is number && data.weeklyPricePkr > 0 && data.weeklyPricePkr <= 5000000 &&
+        data.monthlyPricePkr is number && data.monthlyPricePkr > 0 && data.monthlyPricePkr <= 20000000 &&
+        data.description is string && data.description.size() <= 1200 &&
+        data.available is bool &&
+        data.withDriverAvailable is bool &&
+        data.featured is bool &&
+        isBoundedStringArray(data.locations, 20, 60) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data, bookingId) {
+      return data.keys().hasAll([
+          'id', 'bookingRef', 'customerId', 'customerName', 'customerPhone',
+          'customerEmail', 'carId', 'carName', 'pickupLocation', 'dropoffLocation',
+          'pickupDateTime', 'returnDateTime', 'rentalDays', 'rentalType',
+          'driverRequired', 'totalPricePkr', 'status', 'paymentStatus',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'bookingRef', 'customerId', 'customerName', 'customerPhone',
+          'customerEmail', 'carId', 'carName', 'pickupLocation', 'dropoffLocation',
+          'pickupDateTime', 'returnDateTime', 'rentalDays', 'rentalType',
+          'driverRequired', 'totalPricePkr', 'status', 'paymentStatus',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == bookingId &&
+        data.bookingRef is string && data.bookingRef.size() >= 4 && data.bookingRef.size() <= 32 &&
+        isValidId(data.customerId) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 30 &&
+        data.customerEmail is string && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 160 &&
+        isValidId(data.carId) &&
+        data.carName is string && data.carName.size() >= 2 && data.carName.size() <= 100 &&
+        data.pickupLocation is string && data.pickupLocation.size() >= 2 && data.pickupLocation.size() <= 160 &&
+        data.dropoffLocation is string && data.dropoffLocation.size() >= 2 && data.dropoffLocation.size() <= 160 &&
+        data.pickupDateTime is string && data.pickupDateTime.size() >= 8 && data.pickupDateTime.size() <= 40 &&
+        data.returnDateTime is string && data.returnDateTime.size() >= 8 && data.returnDateTime.size() <= 40 &&
+        data.rentalDays is number && data.rentalDays >= 1 && data.rentalDays <= 365 &&
+        data.rentalType in ['rent', 'long-term', 'corporate'] &&
+        data.driverRequired is bool &&
+        data.totalPricePkr is number && data.totalPricePkr > 0 && data.totalPricePkr <= 50000000 &&
+        data.status in ['Pending', 'Confirmed', 'Active', 'Completed', 'Cancelled'] &&
+        data.paymentStatus in ['Unpaid', 'Paid', 'Partially Paid', 'Refunded'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScheduleSlot(data, carId, dateId) {
+      return data.keys().hasAll(['carId', 'date', 'bookingId', 'customerId', 'createdAt']) &&
+        data.keys().hasOnly(['carId', 'date', 'bookingId', 'customerId', 'createdAt']) &&
+        isValidId(data.carId) &&
+        data.carId == carId &&
+        isValidDateKey(data.date) &&
+        data.date == dateId &&
+        isValidId(data.bookingId) &&
+        isValidId(data.customerId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLocation(data, locationId) {
+      return data.keys().hasAll(['id', 'name', 'city', 'address', 'hours', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'city', 'address', 'hours', 'active', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == locationId &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 60 &&
+        data.address is string && data.address.size() >= 4 && data.address.size() <= 220 &&
+        data.hours is string && data.hours.size() >= 2 && data.hours.size() <= 60 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data, reviewId) {
+      return data.keys().hasAll(['id', 'customerId', 'customerName', 'carId', 'rating', 'reviewText', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'customerId', 'customerName', 'carId', 'rating', 'reviewText', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.id == reviewId &&
+        isValidId(data.customerId) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        isValidId(data.carId) &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.reviewText is string && data.reviewText.size() >= 4 && data.reviewText.size() <= 600 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidInquiry(data, inquiryId) {
+      return data.keys().hasAll(['id', 'customerName', 'email', 'phone', 'inquiryType', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'customerName', 'email', 'phone', 'inquiryType', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == inquiryId &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 30 &&
+        data.inquiryType in ['Quote', 'Corporate', 'Long Term', 'General'] &&
+        data.message is string && data.message.size() >= 4 && data.message.size() <= 1000 &&
+        data.status in ['New', 'In Progress', 'Resolved'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUser(incoming(), userId) &&
+        (incoming().role == 'customer' || isAdmin()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isSignedIn() &&
+        isValidUser(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) &&
+        isAdmin() &&
+        isValidAdmin(incoming(), adminId) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if isValidId(adminId) && isAdmin();
+    }
+
+    match /cars/{carId} {
+      allow get: if isValidId(carId);
+      allow list: if true;
+      allow create: if isValidId(carId) &&
+        isAdmin() &&
+        isValidCar(incoming(), carId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(carId) &&
+        isAdmin() &&
+        isValidCar(incoming(), carId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(carId) && isAdmin();
+    }
+
+    match /carSchedules/{carId}/dates/{dateId} {
+      allow get: if isValidId(carId) && isValidDateKey(dateId);
+      allow list: if true;
+      allow create: if isValidId(carId) &&
+        isValidDateKey(dateId) &&
+        isSignedIn() &&
+        isValidScheduleSlot(incoming(), carId, dateId) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId));
+      allow update: if false;
+      allow delete: if isValidId(carId) &&
+        isValidDateKey(dateId) &&
+        isSignedIn() &&
+        (isAdmin() || existing().customerId == request.auth.uid);
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && (existing().customerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(bookingId) &&
+        isSignedIn() &&
+        isValidBooking(incoming(), bookingId) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'Pending' &&
+        incoming().paymentStatus == 'Unpaid' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/cars/$(incoming().carId)) &&
+        get(/databases/$(database)/documents/cars/$(incoming().carId)).data.available == true;
+      allow update: if isValidId(bookingId) &&
+        isSignedIn() &&
+        isValidBooking(incoming(), bookingId) &&
+        incoming().id == existing().id &&
+        incoming().customerId == existing().customerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().customerId == request.auth.uid &&
+            existing().status in ['Pending', 'Confirmed'] &&
+            incoming().status == 'Cancelled' &&
+            incoming().paymentStatus == existing().paymentStatus &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    match /locations/{locationId} {
+      allow get: if isValidId(locationId);
+      allow list: if true;
+      allow create: if isValidId(locationId) &&
+        isAdmin() &&
+        isValidLocation(incoming(), locationId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(locationId) &&
+        isAdmin() &&
+        isValidLocation(incoming(), locationId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(locationId) && isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isValidId(reviewId) &&
+        isSignedIn() &&
+        isValidReview(incoming(), reviewId) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/cars/$(incoming().carId));
+      allow update: if false;
+      allow delete: if isValidId(reviewId) && (isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid));
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) &&
+        isValidInquiry(incoming(), inquiryId) &&
+        incoming().status == 'New' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(inquiryId) &&
+        isAdmin() &&
+        isValidInquiry(incoming(), inquiryId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+  }
+}
