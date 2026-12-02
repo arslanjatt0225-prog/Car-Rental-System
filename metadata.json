@@ -1,0 +1,6 @@
+{
+  "name": "CarRent PK",
+  "description": "Reliable, affordable and comfortable car rental services across Pakistan for business, travel and everyday needs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
