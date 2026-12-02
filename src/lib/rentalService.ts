@@ -110,6 +110,15 @@ export function calculateRentalPricing(
   };
 }
 
+function isTransientNetworkError(err: unknown): boolean {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code: unknown }).code)
+      : '';
+  const msg = err instanceof Error ? err.message : String(err);
+  return code === 'unavailable' || msg.includes('the client is offline');
+}
+
 export function subscribeCars(
   onData: (cars: CarDocument[]) => void,
   onError?: (err: unknown) => void
@@ -123,6 +132,7 @@ export function subscribeCars(
     },
     (err) => {
       if (onError) onError(err);
+      if (isTransientNetworkError(err)) return;
       handleFirestoreError(err, OperationType.LIST, 'cars');
     }
   );
@@ -141,6 +151,7 @@ export function subscribeLocations(
     },
     (err) => {
       if (onError) onError(err);
+      if (isTransientNetworkError(err)) return;
       handleFirestoreError(err, OperationType.LIST, 'locations');
     }
   );

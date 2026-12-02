@@ -1,34 +1,58 @@
-import { initializeApp } from 'firebase/app';
+import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+} from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import appletConfig from '../../firebase-applet-config.json';
 
 export const PRIMARY_ADMIN_EMAIL = 'arslanjatt0225@gmail.com';
 
+const viteEnv = (import.meta.env ?? {}) as Record<string, string | undefined>;
+
 const hasViteEnvConfig = Boolean(
-  import.meta.env.VITE_FIREBASE_API_KEY &&
-    import.meta.env.VITE_FIREBASE_PROJECT_ID &&
-    import.meta.env.VITE_FIREBASE_APP_ID
+  viteEnv.VITE_FIREBASE_API_KEY &&
+    viteEnv.VITE_FIREBASE_PROJECT_ID &&
+    viteEnv.VITE_FIREBASE_APP_ID
 );
 
 const firebaseConfig = hasViteEnvConfig
   ? {
-      apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string,
-      authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string,
-      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string,
-      storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string,
-      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string,
-      appId: import.meta.env.VITE_FIREBASE_APP_ID as string,
-      firestoreDatabaseId: (import.meta.env.VITE_FIREBASE_DATABASE_ID as string) || undefined,
+      apiKey: viteEnv.VITE_FIREBASE_API_KEY as string,
+      authDomain: viteEnv.VITE_FIREBASE_AUTH_DOMAIN as string,
+      projectId: viteEnv.VITE_FIREBASE_PROJECT_ID as string,
+      storageBucket: viteEnv.VITE_FIREBASE_STORAGE_BUCKET as string,
+      messagingSenderId: viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID as string,
+      appId: viteEnv.VITE_FIREBASE_APP_ID as string,
+      firestoreDatabaseId: viteEnv.VITE_FIREBASE_DATABASE_ID || undefined,
     }
   : appletConfig;
 
-export const app = initializeApp(firebaseConfig);
+export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const db = firebaseConfig.firestoreDatabaseId
-  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-  : getFirestore(app);
+
+function createFirestoreDb() {
+  const databaseId = firebaseConfig.firestoreDatabaseId || undefined;
+  if (typeof window === 'undefined') {
+    return databaseId ? getFirestore(app, databaseId) : getFirestore(app);
+  }
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalForceLongPolling: true,
+      },
+      databaseId
+    );
+  } catch {
+    return databaseId ? getFirestore(app, databaseId) : getFirestore(app);
+  }
+}
+
+export const db = createFirestoreDb();
 export const storage = getStorage(app);
 
 export const googleProvider = new GoogleAuthProvider();
